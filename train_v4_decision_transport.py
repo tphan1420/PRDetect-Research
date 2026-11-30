@@ -1,6 +1,7 @@
-"""Source-only V4 fine-tuning with cached edit-aligned teacher directions.
+"""Source-only V4 training with cached edit-aligned teacher directions.
 
-The original pool3 head is frozen. A1 is reused, never optimized here.
+Student initialization defaults to random, training encoder and pool3 head.
+Legacy fine-tuning is available explicitly. A1 is reused, never optimized here.
 One sampled view per document/update keeps all four controls at equal step counts.
 Repeat is a held-out edit family, reported but excluded from model selection.
 """
@@ -52,6 +53,22 @@ def subset(rows, limit, rng):
             raise ValueError('Not enough examples for the requested balanced subset')
         selected.extend(rng.sample(ids, count))
     return [rows[i] for i in sorted(selected)]
+
+
+def initialize_student(teacher, initialization, seed):
+    """Reset all trainable student weights; never reset or update the teacher."""
+    set_seed(seed)
+    if initialization == 'scratch':
+        # Construct a fresh Net so custom basis tensors, not just Linear layers,
+        # also receive their original random initialization.
+        student = Net(teacher.R, in_dim=teacher.proj.in_features, d=teacher.d,
+                      nb=teacher.layers[0].nb, L=len(teacher.layers),
+                      p=teacher.drop.p, p_in=teacher.drop_in.p, edge_drop=teacher.edge_drop,
+                      use_struct=False, use_gfeat=False, readout='pool3', aug='none', mode='low')
+    else:
+        student = copy.deepcopy(teacher).cpu()
+    student.requires_grad_(True)
+    return student
 
 
 def prepare_pairs(args, R):
@@ -165,8 +182,9 @@ def validation(net, records, device, bs):
 
 
 def fit(args, ck, student, train, val, targets, device, out):
+    freeze_head = args.initialization == 'finetune'
     for module in (student.gate, student.mlp):
-        module.requires_grad_(False)
+        module.requires_grad_(not freeze_head)
     ema = copy.deepcopy(student).eval().requires_grad_(False)
     opt = torch.optim.AdamW([p for p in student.parameters() if p.requires_grad], lr=args.lr)
     history, best, best_epoch = [], float('inf'), 0
@@ -177,7 +195,8 @@ def fit(args, ck, student, train, val, targets, device, out):
         edited_count = aligned_count = 0
         if epoch:
             student.train()
-            student.mlp.eval(); student.gate.eval()
+            if freeze_head:
+                student.mlp.eval(); student.gate.eval()
             ids = list(range(len(train))); rng.shuffle(ids)
             for start in range(0, len(ids), args.batch_size):
                 group = ids[start:start + args.batch_size]
@@ -215,9 +234,11 @@ def fit(args, ck, student, train, val, targets, device, out):
         history.append(dict(epoch=epoch, train_bce=ce_total/max(1,len(train)),
                             transport_loss=aux_total/max(1,len(train)), edited_documents=edited_count,
                             aligned_nodes=aligned_count, selection_bce=score, validation_bce=metrics))
-        if score < best:
+        if score < best and (epoch > 0 or freeze_head):
             best, best_epoch = score, epoch
             payload = {k: copy.deepcopy(ck[k]) for k in ('args', 'R', 'gm', 'gs', 'struct_mode')}
+            payload['args'].update(lr=args.lr, epochs=args.epochs,
+                                   batch_size=args.batch_size, micro_batch_size=args.micro_batch_size)
             payload.update(state={k: v.detach().cpu().clone() for k,v in ema.state_dict().items()},
                            method='v3_baseline', weight_source='ema', training_complete=False,
                            experiment='edit_aligned_decision_transport', best_epoch=epoch, thr=.5,
@@ -240,16 +261,17 @@ def main():
     p.add_argument('--cache', type=Path, required=True)
     p.add_argument('--seed', type=int, default=2026)
     p.add_argument('--mode', choices=('clean','augment','full','decision'), default='decision')
-    p.add_argument('--epochs', type=int, default=5)
+    p.add_argument('--initialization', choices=('scratch', 'finetune'), default='scratch')
+    p.add_argument('--epochs', type=int, default=10)
     p.add_argument('--batch-size', type=int, default=1)
     p.add_argument('--micro-batch-size', type=int, default=1)
     p.add_argument('--val-batch-size', type=int, default=32)
-    p.add_argument('--train-samples', type=int, default=1024, help='Balanced pilot subset; 0 uses all source train')
+    p.add_argument('--train-samples', type=int, default=0, help='Balanced pilot subset; 0 uses all source train')
     p.add_argument('--val-samples', type=int, default=0, help='0 uses all source validation')
     p.add_argument('--edit-seed', type=int, default=1701)
     p.add_argument('--edit-rate', type=float, default=.15)
     p.add_argument('--transport-weight', type=float, default=.1)
-    p.add_argument('--lr', type=float, default=1e-5)
+    p.add_argument('--lr', type=float, default=1e-4)
     p.add_argument('--ema-decay', type=float, default=.99)
     p.add_argument('--deterministic', action='store_true')
     p.add_argument('--device', default='cuda')
@@ -265,22 +287,28 @@ def main():
         p.error('Enable a CUDA GPU or specify --device cpu for a small diagnostic run')
     AlignedScorer.load_a1(args.a1_checkpoint, 'cpu')
     configure_determinism(args.deterministic)
-    ck, student = load_teacher(args.teacher_checkpoint, args.seed, 'cpu')
+    ck, teacher = load_teacher(args.teacher_checkpoint, args.seed, 'cpu')
+    teacher.requires_grad_(False)
     out = args.output_dir / f'seed{args.seed}'
     out.mkdir(parents=True, exist_ok=False)
     started = time.time()
     train, val, recipe, key = prepare_pairs(args, ck['R'])
     prepared = time.time()
     set_seed(args.seed)
-    student.to(args.device)
     target_path = args.cache / f'targets_{key}_{sha256(args.teacher_checkpoint)}.pt'
     targets = None
     if args.mode in ('decision','full'):
         if target_path.exists():
             targets = torch.load(target_path, map_location='cpu', weights_only=True)
         else:
-            targets = teacher_targets(student, train, args.device)
+            teacher.to(args.device)
+            targets = teacher_targets(teacher, train, args.device)
             atomic_save(targets, target_path)
+    teacher.cpu()
+    student = initialize_student(teacher, args.initialization, args.seed).to(args.device)
+    del teacher
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
     target_done = time.time()
     fit(args, ck, student, train, val, targets, args.device, out)
     fit_done = time.time()

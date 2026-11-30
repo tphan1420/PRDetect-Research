@@ -10,7 +10,7 @@ import torch
 
 from decision_transport import align_spans, collate, edit_text, transport_loss
 from model.QuangV3 import Net
-from train_v4_decision_transport import fit, load_teacher, teacher_targets, validation
+from train_v4_decision_transport import fit, load_teacher, teacher_targets, initialize_student
 
 
 class TransportTests(unittest.TestCase):
@@ -87,7 +87,7 @@ class TransportTests(unittest.TestCase):
             root = Path(tmp); teacher = root/'teacher.pt'; torch.save(ck,teacher)
             args = SimpleNamespace(seed=2026,epochs=1,batch_size=3,micro_batch_size=2,
                                    val_batch_size=3,lr=.001,ema_decay=.5,mode='decision',
-                                   transport_weight=.1,teacher_checkpoint=teacher)
+                                   transport_weight=.1,teacher_checkpoint=teacher,initialization='finetune')
             fit(args,ck,net,records,records,targets,'cpu',root)
             self.assertTrue(torch.equal(before['mlp.0.weight'],net.state_dict()['mlp.0.weight']))
             self.assertTrue(torch.equal(before['gate.weight'],net.state_dict()['gate.weight']))
@@ -97,6 +97,28 @@ class TransportTests(unittest.TestCase):
             self.assertTrue(torch.isfinite(restored(b)).all())
             with self.assertRaises(ValueError):
                 load_teacher(teacher,2025,'cpu')
+
+            # Fresh student: custom RGCN bases and the readout must be random,
+            # independent of teacher weights; all layers train together.
+            fixed_teacher = copy.deepcopy(net).eval().requires_grad_(False)
+            snapshot = copy.deepcopy(fixed_teacher.state_dict())
+            student = initialize_student(fixed_teacher, 'scratch', 90)
+            same = initialize_student(fixed_teacher, 'scratch', 90)
+            self.assertTrue(all(p.requires_grad for p in student.parameters()))
+            for key in ('proj.weight', 'layers.0.V', 'mlp.0.weight', 'gate.weight'):
+                self.assertFalse(torch.equal(snapshot[key], student.state_dict()[key]))
+                self.assertTrue(torch.equal(same.state_dict()[key], student.state_dict()[key]))
+            fresh = copy.deepcopy(student.state_dict())
+            scratch_dir = root / 'scratch'; scratch_dir.mkdir()
+            args.initialization = 'scratch'
+            fit(args,ck,student,records,records,targets,'cpu',scratch_dir)
+            for key in ('proj.weight', 'layers.0.V', 'mlp.0.weight', 'gate.weight'):
+                self.assertFalse(torch.equal(fresh[key],student.state_dict()[key]))
+            for key, value in fixed_teacher.state_dict().items():
+                self.assertTrue(torch.equal(value,snapshot[key]))
+            saved, _ = load_teacher(scratch_dir/'v3_baseline_ema_seed2026.pt',2026,'cpu')
+            self.assertGreater(saved['best_epoch'],0)
+            self.assertEqual(saved['transport_config']['initialization'],'scratch')
 
 
 if __name__ == '__main__':
