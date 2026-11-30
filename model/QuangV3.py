@@ -300,6 +300,10 @@ class Net(nn.Module):
 
     def forward(self, b, aug_mode=None, gen=None):
         h = self.encode_nodes(b, aug_mode=aug_mode, gen=gen)
+        return self.read_nodes(h, b)
+
+    def read_nodes(self, h, b):
+        """Unchanged pool3 readout, also usable for offline teacher gradients."""
         bidx, B, N = b["bidx"], b["B"], h.size(0)
         cn = torch.zeros(B, device=h.device).index_add_(0, bidx, torch.ones(N, device=h.device)).clamp(min=1.0)
         mean = torch.zeros(B, h.size(1), device=h.device).index_add_(0, bidx, h) / cn.unsqueeze(1)
