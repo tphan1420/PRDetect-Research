@@ -177,7 +177,7 @@ class EvidenceErasureTests(unittest.TestCase):
             self.assertEqual((dest / a1.name).read_bytes(), a1.read_bytes())
             with ZipFile(dest / "v4_evidence_worst_hc3_seed2026.zip") as z:
                 self.assertTrue({"v4_train.json", "v3_baseline_dual_seed2026.train.json",
-                                 "v3_baseline_raw_seed2026.pt", "v3_baseline_ema_seed2026.pt",
+                                 "v3_baseline_raw_seed2026.pt", "v4_ema_seed2026.pt",
                                  a1.name, "manifest.json"} <= set(z.namelist()))
 
 

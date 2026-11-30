@@ -7,9 +7,25 @@ from unittest.mock import Mock
 import numpy as np
 
 from v4 import CheckpointPair, score_a1_split, source_digest
+from evaluate_v3_quang import find_checkpoints
 
 
 class V4Tests(unittest.TestCase):
+    def test_v4_ema_filename_and_legacy_fallback(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            current = root / 'v4_ema_seed2026.pt'
+            current.write_bytes(b'weights')
+            found = find_checkpoints(root, [2026], variant='baseline', weights='ema')
+            self.assertEqual(Path(found['2026']), current)
+            legacy = root / 'v3_baseline_ema_seed2026.pt'
+            current.rename(legacy)
+            found = find_checkpoints(root, [2026], variant='baseline', weights='ema')
+            self.assertEqual(Path(found['2026']), legacy)
+            current.write_bytes(b'different weights')
+            with self.assertRaisesRegex(ValueError, 'Conflicting'):
+                find_checkpoints(root, [2026], variant='baseline', weights='ema')
+
     def test_each_text_is_encoded_once_and_scores_keep_row_and_seed_order(self):
         scorer = Mock()
         scorer.nlp.pipe.side_effect = lambda texts, batch_size: (SimpleNamespace(text=t) for t in texts)

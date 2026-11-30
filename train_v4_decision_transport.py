@@ -189,7 +189,7 @@ def fit(args, ck, student, train, val, targets, device, out):
     opt = torch.optim.AdamW([p for p in student.parameters() if p.requires_grad], lr=args.lr)
     history, best, best_epoch = [], float('inf'), 0
     rng = random.Random(args.seed)
-    path = out / f'v3_baseline_ema_seed{args.seed}.pt'
+    path = out / f'v4_ema_seed{args.seed}.pt'
     for epoch in range(args.epochs + 1):
         ce_total = aux_total = 0.
         edited_count = aligned_count = 0

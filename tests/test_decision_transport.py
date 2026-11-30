@@ -92,7 +92,7 @@ class TransportTests(unittest.TestCase):
             self.assertTrue(torch.equal(before['mlp.0.weight'],net.state_dict()['mlp.0.weight']))
             self.assertTrue(torch.equal(before['gate.weight'],net.state_dict()['gate.weight']))
             self.assertFalse(torch.equal(before['proj.weight'],net.state_dict()['proj.weight']))
-            saved, restored = load_teacher(root/'v3_baseline_ema_seed2026.pt',2026,'cpu')
+            saved, restored = load_teacher(root/'v4_ema_seed2026.pt',2026,'cpu')
             self.assertTrue(saved['training_complete'])
             self.assertTrue(torch.isfinite(restored(b)).all())
             with self.assertRaises(ValueError):
@@ -116,7 +116,7 @@ class TransportTests(unittest.TestCase):
                 self.assertFalse(torch.equal(fresh[key],student.state_dict()[key]))
             for key, value in fixed_teacher.state_dict().items():
                 self.assertTrue(torch.equal(value,snapshot[key]))
-            saved, _ = load_teacher(scratch_dir/'v3_baseline_ema_seed2026.pt',2026,'cpu')
+            saved, _ = load_teacher(scratch_dir/'v4_ema_seed2026.pt',2026,'cpu')
             self.assertGreater(saved['best_epoch'],0)
             self.assertEqual(saved['transport_config']['initialization'],'scratch')
 

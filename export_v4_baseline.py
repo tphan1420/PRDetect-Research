@@ -16,7 +16,7 @@ def export_bundle(run_dir, results_dir, archive, seed, commit):
             args['v3_readout'] != 'pool3' or args['erasure_mode'] != 'none' or
             args.get('a1_checkpoint') is not None):
         raise ValueError('Expected current V4 baseline, with both branches trained from scratch')
-    names = [f'v3_baseline_ema_seed{seed}.pt', f'a1_seed{seed}.pt']
+    names = [f'v4_ema_seed{seed}.pt', f'a1_seed{seed}.pt']
     manifest = json.loads((run_dir / 'manifest.json').read_text(encoding='utf-8'))
     for name in names:
         expected = [r['sha256'] for r in manifest if r['seed'] == seed and r['file'] == name]

@@ -148,8 +148,12 @@ def find_checkpoints(root, seeds, variant="quang", weights="selected"):
         # Kaggle preserves some uploaded PyTorch checkpoints without a file
         # extension (for example ``p3fin_V1_swap_s2021_seed2021``).  PyTorch
         # identifies checkpoints from their contents, not their suffix.
-        paths = sorted(p for p in root.rglob(stem + "*")
-                       if p.is_file() and p.name in (stem, stem + ".pt", stem + ".pth", stem + ".zip"))
+        stems = [stem]
+        if variant == "baseline" and weights == "ema":
+            stems.insert(0, f"v4_ema_seed{seed}")
+        paths = sorted({p for candidate in stems for p in root.rglob(candidate + "*")
+                        if p.is_file() and p.name in
+                        (candidate, candidate + ".pt", candidate + ".pth", candidate + ".zip")})
         if not paths:
             raise FileNotFoundError(f"No {stem} (or .pt/.pth/.zip) under {root}")
         if len({sha256(path) for path in paths}) != 1:

@@ -200,6 +200,11 @@ def main():
         for key in ("erasure_mode", "erasure_fraction", "erasure_weight", "erasure_candidates"):
             if config[key] != getattr(args, key):
                 raise ValueError(f"Unexpected {key} configuration")
+        # The shared V3 trainer is an implementation detail. Public V4 exports
+        # use the V4 name while retaining the checkpoint contents unchanged.
+        public_ema = out / f"v4_ema_seed{args.seed}.pt"
+        paths[0].rename(public_ema)
+        paths[0] = public_ema
         manifest = out / "manifest.json"
         write_json(manifest, [dict(seed=args.seed, file=p.name, sha256=sha256(p)) for p in paths])
         model_name = {(1, "swap"): "v4", (0, "swap"): "v4_abla2",

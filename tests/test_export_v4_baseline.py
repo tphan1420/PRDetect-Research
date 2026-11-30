@@ -16,7 +16,7 @@ class ExportBaselineTests(unittest.TestCase):
                         v3_readout='pool3', erasure_mode='none', a1_checkpoint=None))
         (run / 'v4_train.json').write_text(json.dumps(training))
         manifest = []
-        for name in ('v3_baseline_ema_seed2026.pt', 'a1_seed2026.pt'):
+        for name in ('v4_ema_seed2026.pt', 'a1_seed2026.pt'):
             (run / name).write_bytes(b'fake test weights')
             manifest.append(dict(seed=2026, file=name, sha256=sha256(run / name)))
         (run / 'manifest.json').write_text(json.dumps(manifest))
