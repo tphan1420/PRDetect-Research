@@ -10,6 +10,7 @@ import time
 from evaluate_v3_quang import REPO, TRAINING_DOMAINS, environment, sha256, write_json
 from train_v3 import (atomic_save, build_model, build_parser, configure_determinism,
                       effective_readout, load_graph, training_forward, validate_args, validation_loss)
+import v4_relation_contrast as contrast
 
 
 def signature(args, variant, seed, data_hashes):
@@ -20,6 +21,7 @@ def signature(args, variant, seed, data_hashes):
     code = {str(p.relative_to(REPO)): sha256(p) for p in (
         Path(__file__), REPO / "train_v3.py", REPO / "model/QuangV3.py", REPO / "model/EvidenceErasure.py",
         REPO / "model/EdgeCovariance.py",
+        REPO / "model/RelationContrast.py", REPO / "v4_relation_contrast.py",
         REPO / "building_graph.py", REPO / "dep_vocab.py",
         REPO / "dep_vocab.json",
     )}
@@ -48,7 +50,9 @@ def train_one(args, variant, seed, train, val, run_signature, provenance):
     set_seed(seed)
     model = build_model(args, variant, train.R).to(device)
     teacher = copy.deepcopy(model).eval() if args.ema else None
-    optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.wd)
+    auxiliary = contrast.build(args, train, device, seed)
+    parameters = list(model.parameters()) + (list(auxiliary.parameters()) if auxiliary is not None else [])
+    optimizer = torch.optim.AdamW(parameters, lr=args.lr, weight_decay=args.wd)
     steps_per_epoch = math.ceil(train.G / args.batch_size)
     total = steps_per_epoch * args.epochs
     warm = max(1, int(total * 0.05))
@@ -76,6 +80,8 @@ def train_one(args, variant, seed, train, val, run_signature, provenance):
 
     for epoch in range(1, args.epochs + 1):
         model.train()
+        if auxiliary is not None:
+            auxiliary.reset_memory()
         permutation = torch.randperm(train.G, generator=sampler_generator)
         epoch_loss = 0.0
         evidence_stats = {}
@@ -84,12 +90,13 @@ def train_one(args, variant, seed, train, val, run_signature, provenance):
             optimizer.zero_grad(set_to_none=True)
             for micro in indices.split(args.micro_batch_size):
                 batch = train.batch(micro, device, gm, gs)
+                contrast.attach_batch(auxiliary, train, batch, micro)
                 weight = batch["B"] / indices.numel()
                 branch_weight = 0.5 if args.aug != "none" else 1.0
                 # Release clean activations BEFORE the augmented forward. The
                 # effective step still averages all examples/branches exactly.
                 with torch.autocast(device.type, dtype=torch.float16, enabled=amp):
-                    clean, clean_loss, stats = training_forward(model, batch, args)
+                    clean, clean_loss, stats = training_forward(model, batch, args, auxiliary=auxiliary, epoch=epoch)
                 for key, value in stats.items():
                     evidence_stats[key] = evidence_stats.get(key, 0.0) + float(value) * batch["B"] * branch_weight
                 scaler.scale(weight * branch_weight * clean_loss).backward()
@@ -105,7 +112,7 @@ def train_one(args, variant, seed, train, val, run_signature, provenance):
                     del noisy, noisy_loss
                 del batch
             scaler.unscale_(optimizer)
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            torch.nn.utils.clip_grad_norm_(parameters, 1.0)
             previous_scale = scaler.get_scale()
             scaler.step(optimizer)
             scaler.update()
@@ -117,6 +124,8 @@ def train_one(args, variant, seed, train, val, run_signature, provenance):
                     with torch.no_grad():
                         for target, current in zip(teacher.parameters(), model.parameters()):
                             target.mul_(decay).add_(current.detach(), alpha=1 - decay)
+        if auxiliary is not None and contrast.coefficient(args, epoch) > 0 and not evidence_stats.get("contrast_anchor_fraction", 0):
+            raise RuntimeError("No eligible contrast pairs in this epoch; check source support and pairing settings")
         # Each weight family chooses its own best validation epoch.  The raw
         # model and EMA teacher therefore receive identical training updates,
         # but neither is selected using the other model's validation scores.
@@ -144,8 +153,8 @@ def train_one(args, variant, seed, train, val, run_signature, provenance):
                 or not math.isfinite(raw_score)):
             raise FloatingPointError("Non-finite loss; no completed checkpoint will be marked")
 
-        ema_improved = ema_score < best_ema_score - 1e-6
-        raw_improved = raw_score < best_raw_score - 1e-6
+        ema_improved = epoch >= args.select_start_epoch and ema_score < best_ema_score - 1e-6
+        raw_improved = epoch >= args.select_start_epoch and raw_score < best_raw_score - 1e-6
         history.append(dict(
             epoch=epoch, train_loss=epoch_loss / train.G,
             ema_val_loss=ema_clean, ema_val_swap_loss=ema_swap,
@@ -166,7 +175,8 @@ def train_one(args, variant, seed, train, val, run_signature, provenance):
         common = dict(args=saved_args, R=train.R, gm=gm, gs=gs,
                       method=f"v3_{variant}", struct_mode=args.struct_mode,
                       training_complete=False, run_signature=run_signature,
-                      provenance=provenance, dual_selection=True)
+                      provenance=provenance, dual_selection=True,
+                      training_auxiliary=contrast.checkpoint_state(auxiliary, train))
         if ema_improved:
             best_ema_score, best_ema_epoch = ema_score, epoch
             atomic_save(dict(
@@ -181,11 +191,12 @@ def train_one(args, variant, seed, train, val, run_signature, provenance):
                 human95_threshold=float(np.quantile(raw_p[truth == 1], 0.05, method="lower")), thr=raw_threshold, best_epoch=epoch, weight_source="raw",
                 selection_model="raw", selection_score=raw_score, **common,
             ), raw_checkpoint_path)
-        bad = 0 if (ema_improved or raw_improved) else bad + 1
+        bad = 0 if (epoch < args.select_start_epoch or ema_improved or raw_improved) else bad + 1
         write_json(record_path, dict(
             complete=False, run_signature=run_signature, provenance=provenance,
             best_ema_epoch=best_ema_epoch, best_raw_epoch=best_raw_epoch,
-            best_ema_score=best_ema_score, best_raw_score=best_raw_score,
+            best_ema_score=best_ema_score if best_ema_epoch else None,
+            best_raw_score=best_raw_score if best_raw_epoch else None,
             history=history,
         ))
         print(f"Epoch {epoch:02d} | loss {epoch_loss/train.G:.4f} | "
@@ -248,6 +259,8 @@ def main(argv=None):
         return
     train = load_graph(graphs[0], sources[0], args.num_rel, args.struct_mode)
     val = load_graph(graphs[1], sources[1], train.R, args.struct_mode)
+    if contrast.enabled(args):
+        contrast.prepare_source(train, sources[0])
     for variant, seed, sig, provenance in pending:
         train_one(args, variant, seed, train, val, sig, provenance)
 

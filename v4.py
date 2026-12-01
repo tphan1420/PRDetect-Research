@@ -58,7 +58,10 @@ class CheckpointPair:
         p = paired_scores(source, truth, v3, a1)
         message_mode = v3.get("message_mode", "standard")
         name = "v4" if message_mode == "standard" else f"v4_{message_mode}"
-        return dict(model=name, message_mode=message_mode, seed=self.seed,
+        contrast_mode = v3.get("contrast_mode", "none")
+        if contrast_mode != "none":
+            name = f"v4_contrast_{contrast_mode}"
+        return dict(model=name, message_mode=message_mode, contrast_mode=contrast_mode, seed=self.seed,
                     source_sha256=a1["source_sha256"], samples=len(truth),
                     threshold=THRESHOLD, metrics=ev.score_probabilities(truth, p, THRESHOLD),
                     v3_sha256=self.ema_sha256, a1_sha256=self.a1_sha256,

@@ -15,6 +15,7 @@ import time
 
 from evaluate_v3_quang import (REPO, TRAINING_DOMAINS, environment, human95_threshold,
                                positive_int, sha256, write_json)
+import v4_relation_contrast as contrast
 
 
 def add_erasure_arguments(parser):
@@ -73,6 +74,7 @@ def build_parser():
     parser.add_argument("--readout", choices=("pool3", "evidence"), default="pool3")
     add_erasure_arguments(parser)
     add_edgecov_arguments(parser)
+    contrast.add_arguments(parser)
     parser.add_argument("--aug", choices=("none", "swap", "mask", "both"), default="swap")
     parser.add_argument("--aug-max", type=float, default=0.35)
     parser.add_argument("--ema", type=int, choices=(0, 1), default=1)
@@ -89,6 +91,8 @@ def build_parser():
                         type=positive_int, default=64,
                         help="Also controls the donor pool of the fixed validation swap proxy")
     parser.add_argument("--select", choices=("lossaug", "loss", "acc", "auc"), default="lossaug")
+    parser.add_argument("--select-start-epoch", type=positive_int, default=1,
+                        help="First epoch eligible for checkpoint selection; share this with ablation controls")
     parser.add_argument("--val-aug", choices=("swap", "none"), default="swap",
                         help="Use none with select=loss for strictly clean validation")
     parser.add_argument("--amp", type=int, choices=(0, 1), default=0)
@@ -129,6 +133,12 @@ def configure_determinism(enabled=True):
 def validate_args(args):
     validate_erasure_args(args, args.readout)
     validate_edgecov_args(args, args.readout)
+    contrast.validate(args, readout=args.readout, aug=args.aug, message_mode=args.message_mode,
+                      val_aug=args.val_aug, selection=args.select, epochs=args.epochs)
+    if not 1 <= args.select_start_epoch <= args.epochs:
+        raise ValueError("select-start-epoch must be between 1 and epochs")
+    if contrast.enabled(args) and args.select_start_epoch <= args.contrast_warmup_epochs:
+        raise ValueError("select-start-epoch must follow contrast warmup; use the same epoch for baseline controls")
     if args.select == "lossaug" and args.val_aug == "none":
         raise ValueError("lossaug selection requires --val-aug swap")
     if args.readout == "evidence" and args.gfeat:
@@ -171,12 +181,22 @@ def build_model(args, variant, R):
     return Net(R, **kwargs)
 
 
-def training_forward(model, batch, args, aug_mode=None):
+def training_forward(model, batch, args, aug_mode=None, *, auxiliary=None, epoch=1):
     if args.readout == "evidence":
         return model.training_objective(
             batch, mode=args.erasure_mode, fraction=args.erasure_fraction,
             weight=args.erasure_weight, candidates=args.erasure_candidates, aug_mode=aug_mode)
     import torch.nn.functional as F
+    if auxiliary is not None:
+        if aug_mode:
+            raise ValueError("Contrast uses original source graphs only")
+        h = model.encode_nodes(batch)
+        logits = model.read_nodes(h, batch)
+        bce = F.binary_cross_entropy_with_logits(logits.float(), batch["y"])
+        coefficient = contrast.coefficient(args, epoch)
+        extra, stats = auxiliary(h, batch, active=coefficient > 0)
+        stats.update(classification_bce=float(bce.detach()), contrast_weight=coefficient)
+        return logits, bce + coefficient * extra, stats
     logits = model(batch, aug_mode=aug_mode)
     return logits, F.binary_cross_entropy_with_logits(logits.float(), batch["y"]), {}
 
@@ -250,6 +270,7 @@ def signature(args, variant, seed, data_hashes):
     code = {str(p.relative_to(REPO)): sha256(p) for p in (
         Path(__file__), REPO / "model/QuangV3.py", REPO / "model/EvidenceErasure.py",
         REPO / "model/EdgeCovariance.py",
+        REPO / "model/RelationContrast.py", REPO / "v4_relation_contrast.py",
         REPO / "building_graph.py", REPO / "dep_vocab.py",
         REPO / "dep_vocab.json",
     )}
@@ -278,7 +299,9 @@ def train_one(args, variant, seed, train, val, run_signature, provenance):
     set_seed(seed)
     model = build_model(args, variant, train.R).to(device)
     teacher = copy.deepcopy(model).eval() if args.ema else None
-    optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.wd)
+    auxiliary = contrast.build(args, train, device, seed)
+    parameters = list(model.parameters()) + (list(auxiliary.parameters()) if auxiliary is not None else [])
+    optimizer = torch.optim.AdamW(parameters, lr=args.lr, weight_decay=args.wd)
     steps_per_epoch = math.ceil(train.G / args.batch_size)
     total = steps_per_epoch * args.epochs
     warm = max(1, int(total * 0.05))
@@ -302,6 +325,8 @@ def train_one(args, variant, seed, train, val, run_signature, provenance):
 
     for epoch in range(1, args.epochs + 1):
         model.train()
+        if auxiliary is not None:
+            auxiliary.reset_memory()
         permutation = torch.randperm(train.G, generator=sampler_generator)
         epoch_loss = 0.0
         evidence_stats = {}
@@ -310,12 +335,13 @@ def train_one(args, variant, seed, train, val, run_signature, provenance):
             optimizer.zero_grad(set_to_none=True)
             for micro in indices.split(args.micro_batch_size):
                 batch = train.batch(micro, device, gm, gs)
+                contrast.attach_batch(auxiliary, train, batch, micro)
                 weight = batch["B"] / indices.numel()
                 branch_weight = 0.5 if args.aug != "none" else 1.0
                 # Release clean activations BEFORE the augmented forward. The
                 # effective step still averages all examples/branches exactly.
                 with torch.autocast(device.type, dtype=torch.float16, enabled=amp):
-                    clean, clean_loss, stats = training_forward(model, batch, args)
+                    clean, clean_loss, stats = training_forward(model, batch, args, auxiliary=auxiliary, epoch=epoch)
                 for key, value in stats.items():
                     evidence_stats[key] = evidence_stats.get(key, 0.0) + float(value) * batch["B"] * branch_weight
                 scaler.scale(weight * branch_weight * clean_loss).backward()
@@ -331,7 +357,7 @@ def train_one(args, variant, seed, train, val, run_signature, provenance):
                     del noisy, noisy_loss
                 del batch
             scaler.unscale_(optimizer)
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            torch.nn.utils.clip_grad_norm_(parameters, 1.0)
             previous_scale = scaler.get_scale()
             scaler.step(optimizer)
             scaler.update()
@@ -343,6 +369,8 @@ def train_one(args, variant, seed, train, val, run_signature, provenance):
                     with torch.no_grad():
                         for target, current in zip(teacher.parameters(), model.parameters()):
                             target.mul_(decay).add_(current.detach(), alpha=1 - decay)
+        if auxiliary is not None and contrast.coefficient(args, epoch) > 0 and not evidence_stats.get("contrast_anchor_fraction", 0):
+            raise RuntimeError("No eligible contrast pairs in this epoch; check source support and pairing settings")
         evaluation = teacher if teacher is not None else model
         p = predict(evaluation, val, device, gm, gs, bs=args.val_batch_size, amp=amp)
         p_swap = (predict(evaluation, val, device, gm, gs, bs=args.val_batch_size, amp=amp, aug_mode="swap")
@@ -358,7 +386,7 @@ def train_one(args, variant, seed, train, val, run_signature, provenance):
         history.append(dict(epoch=epoch, train_loss=epoch_loss / train.G, val_loss=clean_loss,
                             val_swap_loss=swap_loss, selection_score=score, **metrics,
                             evidence={k: v / train.G for k, v in evidence_stats.items()}))
-        improved = score < best_score - 1e-6
+        improved = epoch >= args.select_start_epoch and score < best_score - 1e-6
         if improved:
             raw_state = {
                 k: v.detach().cpu().clone()
@@ -379,9 +407,10 @@ def train_one(args, variant, seed, train, val, run_signature, provenance):
                 method=f"v3_{variant}", struct_mode=args.struct_mode, best_epoch=best_epoch,
                 training_complete=False,
                 run_signature=run_signature, provenance=provenance,
+                training_auxiliary=contrast.checkpoint_state(auxiliary, train),
             ), checkpoint_path)
             del state
-        else:
+        elif epoch >= args.select_start_epoch:
             bad += 1
         write_json(record_path, dict(complete=False, run_signature=run_signature,
                                     provenance=provenance, best_epoch=best_epoch, history=history))
@@ -438,6 +467,8 @@ def main(argv=None):
         return
     train = load_graph(graphs[0], sources[0], args.num_rel, args.struct_mode)
     val = load_graph(graphs[1], sources[1], train.R, args.struct_mode)
+    if contrast.enabled(args):
+        contrast.prepare_source(train, sources[0])
     for variant, seed, sig, provenance in pending:
         train_one(args, variant, seed, train, val, sig, provenance)
 

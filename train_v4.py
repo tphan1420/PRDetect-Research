@@ -24,6 +24,7 @@ from model.RGCN import RGCN2
 from train_v3 import (add_erasure_arguments, add_edgecov_arguments, atomic_save,
                       validate_erasure_args, validate_edgecov_args)
 from v3_a1_fusion import AlignedScorer, labels_from, read_source, source_digest
+import v4_relation_contrast as contrast
 
 
 def prepare_graphs(cache, sources, revision, device="cuda", *, prepare_a1=True):
@@ -119,7 +120,9 @@ def main():
     parser.add_argument("--v3-readout", choices=("pool3", "evidence"), default="pool3")
     add_erasure_arguments(parser)
     add_edgecov_arguments(parser)
+    contrast.add_arguments(parser)
     parser.add_argument("--v3-select", choices=("lossaug", "loss", "acc", "auc"), default="lossaug")
+    parser.add_argument("--v3-select-start-epoch", type=int, default=1)
     parser.add_argument("--v3-val-aug", choices=("swap", "none"), default="swap")
     parser.add_argument("--v3-struct", type=int, choices=(0, 1), default=0,
                         help="Enable V3 node structural features (default: off).")
@@ -138,6 +141,12 @@ def main():
     try:
         validate_erasure_args(args, args.v3_readout)
         validate_edgecov_args(args, args.v3_readout)
+        contrast.validate(args, readout=args.v3_readout, aug=args.v3_aug, message_mode=args.message_mode,
+                          val_aug=args.v3_val_aug, selection=args.v3_select, epochs=args.v3_epochs)
+        if not 1 <= args.v3_select_start_epoch <= args.v3_epochs:
+            raise ValueError("v3-select-start-epoch must be between 1 and v3-epochs")
+        if contrast.enabled(args) and args.v3_select_start_epoch <= args.contrast_warmup_epochs:
+            raise ValueError("v3-select-start-epoch must follow contrast warmup; use the same epoch for baseline controls")
         if args.v3_select == "lossaug" and args.v3_val_aug == "none":
             raise ValueError("lossaug selection requires --v3-val-aug swap")
     except ValueError as error:
@@ -182,7 +191,11 @@ def main():
         cmd.extend(["--message-mode", args.message_mode, "--edgecov-rank", str(args.edgecov_rank),
                     "--edgecov-shrinkage", str(args.edgecov_shrinkage),
                     "--edgecov-max-gain", str(args.edgecov_max_gain),
-                    "--select", args.v3_select, "--val-aug", args.v3_val_aug])
+                    "--select", args.v3_select, "--val-aug", args.v3_val_aug,
+                    "--select-start-epoch", str(args.v3_select_start_epoch)])
+        for key, value in vars(args).items():
+            if key.startswith("contrast_"):
+                cmd.extend(["--" + key.replace("_", "-"), str(value)])
         if args.a1_checkpoint is not None:
             shutil.copyfile(args.a1_checkpoint, out / args.a1_checkpoint.name)
             subprocess.run(cmd, cwd=REPO, check=True)
@@ -214,11 +227,18 @@ def main():
         for key in ("message_mode", "edgecov_rank", "edgecov_shrinkage", "edgecov_max_gain"):
             if config[key] != getattr(args, key):
                 raise ValueError(f"Unexpected {key} configuration")
+        for key, value in vars(args).items():
+            if key.startswith("contrast_") and config[key] != value:
+                raise ValueError(f"Unexpected {key} configuration")
         if config['select'] != args.v3_select or config['val_aug'] != args.v3_val_aug:
             raise ValueError("Unexpected checkpoint selection protocol")
+        if config['select_start_epoch'] != args.v3_select_start_epoch:
+            raise ValueError("Unexpected first checkpoint-selection epoch")
         # The shared V3 trainer is an implementation detail. Public V4 exports
         # use the V4 name while retaining the checkpoint contents unchanged.
         prefix = "v4" if args.message_mode == "standard" else f"v4_{args.message_mode}"
+        if contrast.enabled(args):
+            prefix = f"v4_contrast_{args.contrast_mode}"
         public_ema = out / f"{prefix}_ema_seed{args.seed}.pt"
         paths[0].rename(public_ema)
         paths[0] = public_ema
@@ -230,6 +250,8 @@ def main():
             model_name = f"v4_evidence_{args.erasure_mode}"
         if args.message_mode != "standard":
             model_name = f"v4_{args.message_mode}"
+        if contrast.enabled(args):
+            model_name = prefix
         write_json(out / "v4_train.json", dict(model=model_name, threshold=0.5, encoder_revision=revision,
                    args={k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}))
         with ZipFile(out / f"{model_name}_hc3_seed{args.seed}.zip", "w", ZIP_DEFLATED) as z:

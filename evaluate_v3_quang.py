@@ -152,6 +152,8 @@ def find_checkpoints(root, seeds, variant="quang", weights="selected"):
         if variant == "baseline" and weights == "ema":
             stems.insert(0, f"v4_ema_seed{seed}")
             stems.extend(f"v4_{mode}_ema_seed{seed}" for mode in ("edgecov", "uncentered"))
+            stems.extend(f"v4_contrast_{mode}_ema_seed{seed}" for mode in
+                         ("global_plain", "global_matched", "relation_plain", "relation_matched"))
         paths = sorted({p for candidate in stems for p in root.rglob(candidate + "*")
                         if p.is_file() and p.name in
                         (candidate, candidate + ".pt", candidate + ".pth", candidate + ".zip")})
@@ -368,7 +370,9 @@ def infer_checkpoint(config, seed, graph_path, expected_samples, signature):
         "at_source_human95": score_probabilities(truth, probabilities, coverage_threshold),
     }
     return {
-        "model": (config["model"] if checkpoint["args"].get("message_mode", "standard") == "standard"
+        "model": (f"v4_contrast_{checkpoint['args']['contrast_mode']}_ema"
+                  if checkpoint["args"].get("contrast_mode", "none") != "none" else
+                  config["model"] if checkpoint["args"].get("message_mode", "standard") == "standard"
                   else f"v4_{checkpoint['args']['message_mode']}_ema"),
         "train": config["train_domain"], "seed": seed,
         "split": Path(graph_path).stem, "checkpoint": str(path),
@@ -377,6 +381,7 @@ def infer_checkpoint(config, seed, graph_path, expected_samples, signature):
         "batch_size": config["batch_size"], "R": relation_count,
         "readout": checkpoint["args"]["readout"],
         "message_mode": checkpoint["args"].get("message_mode", "standard"),
+        "contrast_mode": checkpoint["args"].get("contrast_mode", "none"),
         "erasure_mode": checkpoint["args"].get("erasure_mode", "none"),
         "struct_mode_used": config["struct_mode"], **observed,
         "label_convention": {"0": "ai", "1": "human"},
