@@ -36,6 +36,21 @@ def validate_erasure_args(args, readout):
         raise ValueError("Erasure requires the evidence readout")
 
 
+def add_edgecov_arguments(parser):
+    parser.add_argument("--message-mode", choices=("standard", "edgecov", "uncentered"), default="standard")
+    parser.add_argument("--edgecov-rank", type=positive_int, default=32)
+    parser.add_argument("--edgecov-shrinkage", type=float, default=4.0)
+    parser.add_argument("--edgecov-max-gain", type=float, default=0.25)
+
+
+def validate_edgecov_args(args, readout):
+    if args.message_mode != "standard" and readout != "pool3":
+        raise ValueError("Edge covariance requires pool3")
+    for name in ("edgecov_shrinkage", "edgecov_max_gain"):
+        if not math.isfinite(getattr(args, name)) or getattr(args, name) <= 0:
+            raise ValueError(f"{name} must be finite and positive")
+
+
 def build_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--variants", nargs="+", choices=("baseline",), default=["baseline"],
@@ -57,6 +72,7 @@ def build_parser():
     parser.add_argument("--gfeat", type=int, choices=(0, 1), default=0)
     parser.add_argument("--readout", choices=("pool3", "evidence"), default="pool3")
     add_erasure_arguments(parser)
+    add_edgecov_arguments(parser)
     parser.add_argument("--aug", choices=("none", "swap", "mask", "both"), default="swap")
     parser.add_argument("--aug-max", type=float, default=0.35)
     parser.add_argument("--ema", type=int, choices=(0, 1), default=1)
@@ -73,6 +89,8 @@ def build_parser():
                         type=positive_int, default=64,
                         help="Also controls the donor pool of the fixed validation swap proxy")
     parser.add_argument("--select", choices=("lossaug", "loss", "acc", "auc"), default="lossaug")
+    parser.add_argument("--val-aug", choices=("swap", "none"), default="swap",
+                        help="Use none with select=loss for strictly clean validation")
     parser.add_argument("--amp", type=int, choices=(0, 1), default=0)
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
     parser.add_argument("--deterministic", action=argparse.BooleanOptionalAction, default=False,
@@ -110,6 +128,9 @@ def configure_determinism(enabled=True):
 
 def validate_args(args):
     validate_erasure_args(args, args.readout)
+    validate_edgecov_args(args, args.readout)
+    if args.select == "lossaug" and args.val_aug == "none":
+        raise ValueError("lossaug selection requires --val-aug swap")
     if args.readout == "evidence" and args.gfeat:
         raise ValueError("Evidence readout requires --gfeat 0")
     pairs = {(item["train_file"], item["val_file"]) for item in TRAINING_DOMAINS.values()}
@@ -143,6 +164,10 @@ def build_model(args, variant, R):
                   use_struct=bool(args.struct), use_gfeat=bool(args.gfeat),
                   readout=effective_readout(args, variant), aug=args.aug,
                   aug_max=args.aug_max, mode=args.struct_mode)
+    if getattr(args, "message_mode", "standard") != "standard":
+        from model.EdgeCovariance import EdgeCovarianceNet as Net
+        kwargs.update(message_mode=args.message_mode, edgecov_rank=args.edgecov_rank,
+                      edgecov_shrinkage=args.edgecov_shrinkage, edgecov_max_gain=args.edgecov_max_gain)
     return Net(R, **kwargs)
 
 
@@ -224,6 +249,7 @@ def signature(args, variant, seed, data_hashes):
     config["effective_readout"] = effective_readout(args, variant)
     code = {str(p.relative_to(REPO)): sha256(p) for p in (
         Path(__file__), REPO / "model/QuangV3.py", REPO / "model/EvidenceErasure.py",
+        REPO / "model/EdgeCovariance.py",
         REPO / "building_graph.py", REPO / "dep_vocab.py",
         REPO / "dep_vocab.json",
     )}
@@ -319,11 +345,13 @@ def train_one(args, variant, seed, train, val, run_signature, provenance):
                             target.mul_(decay).add_(current.detach(), alpha=1 - decay)
         evaluation = teacher if teacher is not None else model
         p = predict(evaluation, val, device, gm, gs, bs=args.val_batch_size, amp=amp)
-        p_swap = predict(evaluation, val, device, gm, gs, bs=args.val_batch_size, amp=amp, aug_mode="swap")
+        p_swap = (predict(evaluation, val, device, gm, gs, bs=args.val_batch_size, amp=amp, aug_mode="swap")
+                  if args.val_aug == "swap" else None)
         truth = val.y.numpy().astype(int)
         metrics = score_probabilities(truth, p, 0.5)
-        clean_loss, swap_loss = validation_loss(p, truth), validation_loss(p_swap, truth)
-        score = {"lossaug": clean_loss + swap_loss, "loss": clean_loss,
+        clean_loss = validation_loss(p, truth)
+        swap_loss = validation_loss(p_swap, truth) if p_swap is not None else None
+        score = {"lossaug": clean_loss + (swap_loss or 0.0), "loss": clean_loss,
                  "acc": -metrics["accuracy"], "auc": -metrics["auc"]}[args.select]
         if not math.isfinite(epoch_loss) or not math.isfinite(score):
             raise FloatingPointError("Non-finite loss; no completed checkpoint will be marked")
@@ -357,8 +385,9 @@ def train_one(args, variant, seed, train, val, run_signature, provenance):
             bad += 1
         write_json(record_path, dict(complete=False, run_signature=run_signature,
                                     provenance=provenance, best_epoch=best_epoch, history=history))
+        swap_display = "off" if swap_loss is None else f"{swap_loss:.4f}"
         print(f"Epoch {epoch:02d} | loss {epoch_loss/train.G:.4f} | val {clean_loss:.4f} "
-              f"swap {swap_loss:.4f} | acc {metrics['accuracy']:.4f} | "
+              f"swap {swap_display} | acc {metrics['accuracy']:.4f} | "
               f"({'best' if improved else 'keep'})", flush=True)
         if bad >= args.patience:
             break

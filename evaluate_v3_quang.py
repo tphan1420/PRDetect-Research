@@ -151,6 +151,7 @@ def find_checkpoints(root, seeds, variant="quang", weights="selected"):
         stems = [stem]
         if variant == "baseline" and weights == "ema":
             stems.insert(0, f"v4_ema_seed{seed}")
+            stems.extend(f"v4_{mode}_ema_seed{seed}" for mode in ("edgecov", "uncentered"))
         paths = sorted({p for candidate in stems for p in root.rglob(candidate + "*")
                         if p.is_file() and p.name in
                         (candidate, candidate + ".pt", candidate + ".pth", candidate + ".zip")})
@@ -168,7 +169,8 @@ def make_config(args):
         raise ValueError("Legacy Quang checkpoints only support --train-domain hc3")
     weights = getattr(args, "weights", "selected")
     paths = find_checkpoints(args.checkpoint_dir, args.seeds, variant, weights)
-    files = [MODEL_SOURCE, REPO / "model/EvidenceErasure.py", REPO / "building_graph.py", REPO / "dep_vocab.py",
+    files = [MODEL_SOURCE, REPO / "model/EvidenceErasure.py", REPO / "model/EdgeCovariance.py",
+             REPO / "building_graph.py", REPO / "dep_vocab.py",
              REPO / "dep_vocab.json"]
     config = {
         "model": "Quang_v3_V1_swap" if variant == "quang" else f"v3_{variant}",
@@ -217,6 +219,14 @@ def _load_model(config, seed, device):
     a = checkpoint["args"]
     if a["readout"] == "evidence":
         from model.EvidenceErasure import EvidenceNet as Net
+    extra = {}
+    message_mode = a.get("message_mode", "standard")
+    if message_mode != "standard":
+        if message_mode not in ("edgecov", "uncentered") or a["readout"] != "pool3":
+            raise ValueError("Unsupported message mode/readout in checkpoint")
+        from model.EdgeCovariance import EdgeCovarianceNet as Net
+        extra = dict(message_mode=message_mode, edgecov_rank=a["edgecov_rank"],
+                     edgecov_shrinkage=a["edgecov_shrinkage"], edgecov_max_gain=a["edgecov_max_gain"])
     expected_train = TRAINING_DOMAINS[config["train_domain"]]["train_file"]
     if a["train_file"] != expected_train or a["seeds"] != [seed]:
         raise ValueError(f"Checkpoint training dataset/seed mismatch: {path}")
@@ -238,7 +248,7 @@ def _load_model(config, seed, device):
         p=a["dropout"], p_in=a["in_dropout"], edge_drop=a["edge_drop"],
         use_struct=bool(a["struct"]), use_gfeat=bool(a["gfeat"]),
         readout=a["readout"], aug=a.get("aug", "none"),
-        aug_max=a.get("aug_max", 0.35), mode=config["struct_mode"],
+        aug_max=a.get("aug_max", 0.35), mode=config["struct_mode"], **extra,
     )
     model.load_state_dict(checkpoint["state"], strict=True)
     return path, checkpoint, model.to(device).eval()
@@ -358,12 +368,15 @@ def infer_checkpoint(config, seed, graph_path, expected_samples, signature):
         "at_source_human95": score_probabilities(truth, probabilities, coverage_threshold),
     }
     return {
-        "model": config["model"], "train": config["train_domain"], "seed": seed,
+        "model": (config["model"] if checkpoint["args"].get("message_mode", "standard") == "standard"
+                  else f"v4_{checkpoint['args']['message_mode']}_ema"),
+        "train": config["train_domain"], "seed": seed,
         "split": Path(graph_path).stem, "checkpoint": str(path),
         "checkpoint_sha256": config["checkpoint_sha256"][str(seed)],
         "run_signature": signature, "samples": expected_samples, "threshold": 0.5,
         "batch_size": config["batch_size"], "R": relation_count,
         "readout": checkpoint["args"]["readout"],
+        "message_mode": checkpoint["args"].get("message_mode", "standard"),
         "erasure_mode": checkpoint["args"].get("erasure_mode", "none"),
         "struct_mode_used": config["struct_mode"], **observed,
         "label_convention": {"0": "ai", "1": "human"},
@@ -537,7 +550,7 @@ def export_archive(results, archive, cases, seeds, extra_cases=(), summary_files
             output.write(path, str(Path("result") / path.relative_to(results)))
         output.write(Path(__file__), "evaluate_v3_quang.py")
         output.write(MODEL_SOURCE, "model/QuangV3.py")
-        for relative in ("train_v3.py", "model/EvidenceErasure.py"):
+        for relative in ("train_v3.py", "model/EvidenceErasure.py", "model/EdgeCovariance.py"):
             source = REPO / relative
             if source.is_file():
                 output.write(source, relative)

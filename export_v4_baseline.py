@@ -14,6 +14,8 @@ def export_bundle(run_dir, results_dir, archive, seed, commit):
     if (training['model'] != 'v4_abla1' or args['seed'] != seed or
             args['v3_struct'] != 0 or args['v3_aug'] != 'none' or
             args['v3_readout'] != 'pool3' or args['erasure_mode'] != 'none' or
+            args.get('message_mode', 'standard') != 'standard' or
+            args.get('v3_select', 'lossaug') != 'lossaug' or args.get('v3_val_aug', 'swap') != 'swap' or
             args.get('a1_checkpoint') is not None):
         raise ValueError('Expected current V4 baseline, with both branches trained from scratch')
     names = [f'v4_ema_seed{seed}.pt', f'a1_seed{seed}.pt']

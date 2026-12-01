@@ -21,7 +21,8 @@ from transformers import AutoConfig
 
 from evaluate_v3_quang import REPO, TRAINING_DOMAINS, sha256, write_json
 from model.RGCN import RGCN2
-from train_v3 import add_erasure_arguments, atomic_save, validate_erasure_args
+from train_v3 import (add_erasure_arguments, add_edgecov_arguments, atomic_save,
+                      validate_erasure_args, validate_edgecov_args)
 from v3_a1_fusion import AlignedScorer, labels_from, read_source, source_digest
 
 
@@ -117,6 +118,9 @@ def main():
     parser.add_argument("--v3-epochs", type=int, default=10)
     parser.add_argument("--v3-readout", choices=("pool3", "evidence"), default="pool3")
     add_erasure_arguments(parser)
+    add_edgecov_arguments(parser)
+    parser.add_argument("--v3-select", choices=("lossaug", "loss", "acc", "auc"), default="lossaug")
+    parser.add_argument("--v3-val-aug", choices=("swap", "none"), default="swap")
     parser.add_argument("--v3-struct", type=int, choices=(0, 1), default=0,
                         help="Enable V3 node structural features (default: off).")
     parser.add_argument("--v3-aug", choices=("swap", "none"), default="none",
@@ -133,6 +137,9 @@ def main():
     args = parser.parse_args()
     try:
         validate_erasure_args(args, args.v3_readout)
+        validate_edgecov_args(args, args.v3_readout)
+        if args.v3_select == "lossaug" and args.v3_val_aug == "none":
+            raise ValueError("lossaug selection requires --v3-val-aug swap")
     except ValueError as error:
         parser.error(str(error))
     if not torch.cuda.is_available():
@@ -172,6 +179,10 @@ def main():
                     "--erasure-fraction", str(args.erasure_fraction),
                     "--erasure-weight", str(args.erasure_weight),
                     "--erasure-candidates", str(args.erasure_candidates)])
+        cmd.extend(["--message-mode", args.message_mode, "--edgecov-rank", str(args.edgecov_rank),
+                    "--edgecov-shrinkage", str(args.edgecov_shrinkage),
+                    "--edgecov-max-gain", str(args.edgecov_max_gain),
+                    "--select", args.v3_select, "--val-aug", args.v3_val_aug])
         if args.a1_checkpoint is not None:
             shutil.copyfile(args.a1_checkpoint, out / args.a1_checkpoint.name)
             subprocess.run(cmd, cwd=REPO, check=True)
@@ -200,9 +211,15 @@ def main():
         for key in ("erasure_mode", "erasure_fraction", "erasure_weight", "erasure_candidates"):
             if config[key] != getattr(args, key):
                 raise ValueError(f"Unexpected {key} configuration")
+        for key in ("message_mode", "edgecov_rank", "edgecov_shrinkage", "edgecov_max_gain"):
+            if config[key] != getattr(args, key):
+                raise ValueError(f"Unexpected {key} configuration")
+        if config['select'] != args.v3_select or config['val_aug'] != args.v3_val_aug:
+            raise ValueError("Unexpected checkpoint selection protocol")
         # The shared V3 trainer is an implementation detail. Public V4 exports
         # use the V4 name while retaining the checkpoint contents unchanged.
-        public_ema = out / f"v4_ema_seed{args.seed}.pt"
+        prefix = "v4" if args.message_mode == "standard" else f"v4_{args.message_mode}"
+        public_ema = out / f"{prefix}_ema_seed{args.seed}.pt"
         paths[0].rename(public_ema)
         paths[0] = public_ema
         manifest = out / "manifest.json"
@@ -211,6 +228,8 @@ def main():
                       (1, "none"): "v4_abla3", (0, "none"): "v4_abla1"}[args.v3_struct, args.v3_aug]
         if args.v3_readout == "evidence":
             model_name = f"v4_evidence_{args.erasure_mode}"
+        if args.message_mode != "standard":
+            model_name = f"v4_{args.message_mode}"
         write_json(out / "v4_train.json", dict(model=model_name, threshold=0.5, encoder_revision=revision,
                    args={k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}))
         with ZipFile(out / f"{model_name}_hc3_seed{args.seed}.zip", "w", ZIP_DEFLATED) as z:

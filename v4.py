@@ -56,7 +56,10 @@ class CheckpointPair:
                 or a1["checkpoint_sha256"] != self.a1_sha256):
             raise ValueError(f"Expected V4 EMA and A1 reports for seed {self.seed}")
         p = paired_scores(source, truth, v3, a1)
-        return dict(model="v4", seed=self.seed, source_sha256=a1["source_sha256"], samples=len(truth),
+        message_mode = v3.get("message_mode", "standard")
+        name = "v4" if message_mode == "standard" else f"v4_{message_mode}"
+        return dict(model=name, message_mode=message_mode, seed=self.seed,
+                    source_sha256=a1["source_sha256"], samples=len(truth),
                     threshold=THRESHOLD, metrics=ev.score_probabilities(truth, p, THRESHOLD),
                     v3_sha256=self.ema_sha256, a1_sha256=self.a1_sha256,
                     y_true=truth.tolist(), p_human_fusion=p.tolist())

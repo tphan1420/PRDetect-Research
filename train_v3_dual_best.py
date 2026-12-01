@@ -19,6 +19,7 @@ def signature(args, variant, seed, data_hashes):
     config["effective_readout"] = effective_readout(args, variant)
     code = {str(p.relative_to(REPO)): sha256(p) for p in (
         Path(__file__), REPO / "train_v3.py", REPO / "model/QuangV3.py", REPO / "model/EvidenceErasure.py",
+        REPO / "model/EdgeCovariance.py",
         REPO / "building_graph.py", REPO / "dep_vocab.py",
         REPO / "dep_vocab.json",
     )}
@@ -125,11 +126,12 @@ def train_one(args, variant, seed, train, val, run_signature, provenance):
 
         def validate(candidate):
             probabilities = predict(candidate, val, device, gm, gs, bs=args.val_batch_size, amp=amp)
-            swapped = predict(candidate, val, device, gm, gs, bs=args.val_batch_size, amp=amp, aug_mode="swap")
+            swapped = (predict(candidate, val, device, gm, gs, bs=args.val_batch_size, amp=amp, aug_mode="swap")
+                       if args.val_aug == "swap" else None)
             metrics = score_probabilities(truth, probabilities, 0.5)
             clean_loss = validation_loss(probabilities, truth)
-            swap_loss = validation_loss(swapped, truth)
-            score = {"lossaug": clean_loss + swap_loss, "loss": clean_loss,
+            swap_loss = validation_loss(swapped, truth) if swapped is not None else None
+            score = {"lossaug": clean_loss + (swap_loss or 0.0), "loss": clean_loss,
                      "acc": -metrics["accuracy"], "auc": -metrics["auc"]}[args.select]
             thresholds = np.linspace(0.05, 0.95, 91)
             accuracies = np.array([((probabilities >= threshold) == truth).mean() for threshold in thresholds])
@@ -151,6 +153,9 @@ def train_one(args, variant, seed, train, val, run_signature, provenance):
             raw_val_loss=raw_clean, raw_val_swap_loss=raw_swap,
             raw_selection_score=raw_score, raw_metrics=raw_metrics,
             ema_improved=ema_improved, raw_improved=raw_improved,
+            message_gains={name: [float(m.max_gain * m.gain.detach().tanh().cpu())
+                                  for m in getattr(candidate, "edge_interactions", [])]
+                           for name, candidate in (("raw", raw_model), ("ema", ema_model))},
             evidence={k: v / train.G for k, v in evidence_stats.items()},
         ))
 
