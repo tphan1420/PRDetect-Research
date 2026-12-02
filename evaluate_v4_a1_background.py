@@ -61,9 +61,14 @@ def evaluate(args):
                                       len(rows), source_digest(source))
         if not np.array_equal(truth, ema["y_true"]):
             raise ValueError("EMA and A1 labels differ")
-        predictions = dict(ema=ema["p_human"], a1_original=old, a1_background=new,
-                           v4_original=np.array(old) * ema["p_human"],
-                           v4_background=np.array(new) * ema["p_human"])
+        # EMA reports and collected A1 scores are Python lists. Metrics require
+        # elementwise array comparisons, including for the three solo branches.
+        ema_probability = np.asarray(ema["p_human"], dtype=np.float64)
+        old_probability = np.asarray(old, dtype=np.float64)
+        new_probability = np.asarray(new, dtype=np.float64)
+        predictions = dict(ema=ema_probability, a1_original=old_probability, a1_background=new_probability,
+                           v4_original=old_probability * ema_probability,
+                           v4_background=new_probability * ema_probability)
         for case in [c for c in cases if c.source == relative]:
             for branch, probability in predictions.items():
                 results.append(dict(table=case.suite, condition=case.condition, seed=args.seed, branch=branch,
