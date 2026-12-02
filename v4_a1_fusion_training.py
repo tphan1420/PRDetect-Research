@@ -36,10 +36,25 @@ def ema_scores(pair, source, working):
     return result
 
 
-def load_reference(pair, device):
-    bundle = torch.load(pair.a1, map_location='cpu', weights_only=True)
-    if bundle.get('format') != 'a1_background_v1' or bundle['seed'] != pair.seed:
-        raise ValueError('Supply the A1 Background checkpoint for the selected seed')
+def load_reference(pair, device, background_checkpoint=None):
+    path = Path(background_checkpoint).resolve() if background_checkpoint else pair.a1
+    bundle = torch.load(path, map_location='cpu', weights_only=True)
+    if bundle.get('format') != 'a1_background_v1':
+        raise ValueError(
+            f'{path} is not an A1 Background checkpoint (format={bundle.get("format", "original A1")}). '
+            f'Use checkpoints/a1_seed{pair.seed}.pt from '
+            f'a1_background_three_tests_seed{pair.seed}_complete.zip. '
+            'Set --background-checkpoint to that file, or --checkpoint-dir to its checkpoints folder.')
+    if bundle.get('seed') != pair.seed:
+        raise ValueError(f'Background checkpoint seed={bundle.get("seed")} differs from --seed={pair.seed}: {path}')
+    digest = ev.sha256(path)
+    if digest != pair.a1_sha256:
+        current = torch.load(pair.a1, map_location='cpu', weights_only=True)
+        original_digest = current.get('source_a1_sha256', pair.a1_sha256)
+        if bundle.get('source_a1_sha256') != original_digest:
+            raise ValueError('Background checkpoint was fitted from a different original A1 checkpoint')
+    pair.a1 = path
+    pair.a1_sha256 = digest
     scorer = AlignedScorer(pair.a1, device, revision=bundle['signature']['encoder_revision'])
     return bundle, scorer
 
@@ -122,7 +137,7 @@ def train(args):
             or settings.get('contrast_mode', 'none') != 'none'):
         raise ValueError('Use the current V4 baseline EMA')
     del checkpoint
-    bundle, scorer = load_reference(pair, args.device)
+    bundle, scorer = load_reference(pair, args.device, getattr(args, 'background_checkpoint', None))
     (training, validation), signature = prepare(args, pair, bundle, scorer)
     del scorer
     gc.collect()
@@ -244,6 +259,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('command', choices=('train','evaluate'))
     p.add_argument('--checkpoint-dir', type=Path, required=True)
+    p.add_argument('--background-checkpoint', type=Path,
+                   help='Optional separate A1 Background .pt file when checkpoint-dir contains original V4 checkpoints')
     p.add_argument('--output-dir', type=Path, required=True)
     p.add_argument('--cache-dir', type=Path, default=Path('a1_fusion_cache'))
     p.add_argument('--seed', type=int, default=2026)

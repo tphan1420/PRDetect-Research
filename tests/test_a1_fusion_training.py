@@ -12,6 +12,34 @@ from v3_a1_fusion import AlignedScorer
 
 
 class FusionTrainingTests(unittest.TestCase):
+    def test_reference_accepts_separate_background_and_rejects_wrong_inputs(self):
+        import v4_a1_fusion_training as workflow
+        with tempfile.TemporaryDirectory() as directory:
+            original = Path(directory)/'original.pt'
+            background = Path(directory)/'background.pt'
+            torch.save({'weight':torch.ones(1)}, original)
+            digest = workflow.ev.sha256(original)
+            pair = SimpleNamespace(a1=original, a1_sha256=digest, seed=2025)
+            with self.assertRaisesRegex(ValueError, 'background-checkpoint'):
+                workflow.load_reference(pair, 'cpu')
+            bundle = dict(format='a1_background_v1', seed=2026, source_a1_sha256=digest,
+                          signature={'encoder_revision':'test'})
+            torch.save(bundle, background)
+            with self.assertRaisesRegex(ValueError, 'differs from --seed'):
+                workflow.load_reference(pair, 'cpu', background)
+            bundle['seed'] = 2025
+            bundle['source_a1_sha256'] = 'wrong'
+            torch.save(bundle, background)
+            with self.assertRaisesRegex(ValueError, 'different original A1'):
+                workflow.load_reference(pair, 'cpu', background)
+            bundle['source_a1_sha256'] = digest
+            torch.save(bundle, background)
+            with patch.object(workflow, 'AlignedScorer') as scorer:
+                loaded, _ = workflow.load_reference(pair, 'cpu', background)
+                scorer.assert_called_once_with(background.resolve(), 'cpu', revision='test')
+            self.assertEqual(loaded['seed'],2025)
+            self.assertEqual(pair.a1_sha256,workflow.ev.sha256(background))
+
     def test_training_and_evaluation_entry_points_without_encoder(self):
         import v4_a1_fusion_training as workflow
         backbone, head, base = self.models()
