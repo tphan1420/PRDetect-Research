@@ -25,13 +25,17 @@ class BackgroundReadout(nn.Module):
         self.log_scale = nn.Parameter(torch.tensor(0.0))
         self.bias = nn.Parameter(torch.tensor(0.0))
 
+    def density_parameters(self):
+        return self.means, self.variances, self.weights
+
     def density_logs(self, h):
         z = (h.float() - self.center) @ self.projection
-        variance = self.variances.clamp_min(1e-4)
-        difference = z[:, None, None, :] - self.means
+        means, variances, weights = self.density_parameters()
+        variance = variances.clamp_min(1e-4)
+        difference = z[:, None, None, :] - means
         gaussian = -0.5 * (difference.square() / variance + variance.log()
                            + math.log(2 * math.pi)).sum(-1)
-        classes = torch.logsumexp(gaussian + self.weights.clamp_min(1e-8).log(), dim=-1)
+        classes = torch.logsumexp(gaussian + weights.clamp_min(1e-8).log(), dim=-1)
         # Independent Student-t coordinates, broader than the pooled clean source.
         df = 3.0
         scale2 = self.background_variance.clamp_min(1e-4) * self.config["background_scale"] ** 2

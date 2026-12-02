@@ -86,7 +86,7 @@ class AlignedScorer:
         from model.RGCN import RGCN2
         state = torch.load(checkpoint, weights_only=True, map_location="cpu")
         readout_bundle = None
-        if state.get("format") == "a1_background_v1":
+        if state.get("format") in ("a1_background_v1", "a1_fusion_v1"):
             readout_bundle = state
             state = state["backbone"]
         relations, bases = state["conv1.comp"].shape
@@ -96,7 +96,11 @@ class AlignedScorer:
         graph.to(device).eval()
         if readout_bundle is not None:
             from model.A1Background import BackgroundReadout
-            graph.background_readout = BackgroundReadout(**readout_bundle["config"])
+            if readout_bundle["format"] == "a1_fusion_v1":
+                from model.A1Fusion import FusionReadout
+                graph.background_readout = FusionReadout(**readout_bundle["config"])
+            else:
+                graph.background_readout = BackgroundReadout(**readout_bundle["config"])
             graph.background_readout.load_state_dict(readout_bundle["readout"], strict=True)
             graph.background_readout.to(device).eval()
         # At inference the same basis weights are expanded for every document.
