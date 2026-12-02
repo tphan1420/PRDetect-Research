@@ -85,11 +85,20 @@ class AlignedScorer:
         import torch
         from model.RGCN import RGCN2
         state = torch.load(checkpoint, weights_only=True, map_location="cpu")
+        readout_bundle = None
+        if state.get("format") == "a1_background_v1":
+            readout_bundle = state
+            state = state["backbone"]
         relations, bases = state["conv1.comp"].shape
         graph = RGCN2(input_dim=state["conv1.root"].shape[0], hidden_dim=state["conv1.root"].shape[1],
                            output_dim=state["fc.weight"].shape[1], num_relations=relations, num_bases=bases)
         graph.load_state_dict(state, strict=True)
         graph.to(device).eval()
+        if readout_bundle is not None:
+            from model.A1Background import BackgroundReadout
+            graph.background_readout = BackgroundReadout(**readout_bundle["config"])
+            graph.background_readout.load_state_dict(readout_bundle["readout"], strict=True)
+            graph.background_readout.to(device).eval()
         # At inference the same basis weights are expanded for every document.
         # Materialize them once with the identical PyG basis product.
         with torch.no_grad():
@@ -134,7 +143,10 @@ class AlignedScorer:
         with torch.inference_mode():
             h = graph.conv1(x, edges, rel).relu()
             h = graph.conv2(h, edges, rel).relu()
-            return graph.fc(h).mean().item()
+            original = graph.fc(h).mean()
+            if hasattr(graph, "background_readout"):
+                return graph.background_readout(h, original).item()
+            return original.item()
 
     def score_doc(self, doc):
         return self.a1_logit(self.graph, self.aligned_graph(doc))
