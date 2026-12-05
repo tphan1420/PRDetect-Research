@@ -25,3 +25,5 @@ notebooks/kaggle/pearl/*
 !notebooks/kaggle/pearl/README.md
 notebooks/kaggle/v4/
 output/pearl/
+manuscript/*
+tmp/*
