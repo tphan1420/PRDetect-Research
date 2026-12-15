@@ -10,7 +10,7 @@ Hiện tại, log AI phát hiện nghi vấn về cách đánh số quan hệ v�
 Bạn cần làm gì?
 
 - Kiểm tra `building_graph.py` tạo các cạnh và gán `relation ID` như thế nào.
-- Kiểm tra `fwd_mask()` trong `QuangV3.py` có hiểu đúng các ID đó không.
+- Kiểm tra `fwd_mask()` trong `RGCNBackbone.py` có hiểu đúng các ID đó không.
 - Kiểm tra Swap Augmentation có thực sự chọn các nút cùng loại quan hệ cú pháp không.
 
 Kết quả mong muốn: Xác nhận mô hình đang xử lý đúng quan hệ cú pháp. Nếu phát hiện lỗi thì sửa và huấn luyện lại.

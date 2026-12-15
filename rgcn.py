@@ -386,7 +386,7 @@ def train_rgcn(args):
 
 
 def evaluate_rgcn(model, model_path, test_file_path, device, args):
-    """Đánh giá RGCN bằng mini-batch và ghi kết quả vào result/test_result.txt."""
+    """Đánh giá RGCN bằng mini-batch và ghi kết quả vào thư mục log."""
     model.load_state_dict(torch.load(model_path, map_location=device))
     model.eval()
 
@@ -433,7 +433,7 @@ def evaluate_rgcn(model, model_path, test_file_path, device, args):
     print(f"  * ROC-AUC:  {auc:.4f}")
     print(f"  * F1-score: {test_f1:.4f}")
 
-    result_dir = Path(getattr(args, 'result_dir', './result'))
+    result_dir = Path(getattr(args, 'result_dir', './result/baselines/legacy_logs'))
     result_dir.mkdir(parents=True, exist_ok=True)
     log_line = f"{args.test_file}\tacc: {test_acc:.4f}\tauc: {auc:.4f}\tf1: {test_f1:.4f}\tseed: {args.seed}\tmodel: {args.dataset}_rgcn_{args.num_layers}layer\t{datetime.now()}\n"
     
@@ -486,7 +486,7 @@ if __name__ == '__main__':
                         help="Bắt buộc sử dụng CPU thay vì GPU")
 
     parser.add_argument('--graph_dir', default='./graph_data', help='V1 graph cache directory')
-    parser.add_argument('--result_dir', default='./result', help='Test log directory')
+    parser.add_argument('--result_dir', default='./result/baselines/legacy_logs', help='Test log directory')
 
     args = parser.parse_args()
     train_rgcn(args)

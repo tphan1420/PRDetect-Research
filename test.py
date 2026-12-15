@@ -240,9 +240,10 @@ def test(test_file, dataset_name, seed, model_type='gcn', batch_size=32):
     print(f"Model: {model_type.upper()} | test_loss: {test_loss:.4f}, test_acc: {test_acc:.4f}, test_f1: {test_f1:.4f}, auc: {auc:.4f}")
 
     if args.do_save:
-        os.makedirs("./result", exist_ok=True)
+        log_dir = "./result/baselines/legacy_logs"
+        os.makedirs(log_dir, exist_ok=True)
         log_line = f"{test_file}\t acc: {test_acc:.4f}\t auc: {auc:.4f}\t f1: {test_f1:.4f}\t seed: {seed}\t model: {dataset_name}_{model_type}\t{datetime.now()}\n"
-        with open("./result/test_result.txt", "a", encoding="utf-8") as w:
+        with open(os.path.join(log_dir, "test_result.txt"), "a", encoding="utf-8") as w:
             w.write(log_line)
 
     return y_pred

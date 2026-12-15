@@ -1,6 +1,6 @@
 Mình sẽ tập trung vào V3, không đưa R-Drop vào hướng thử tiếp theo. Mình sẽ phân tích lỗi cross-dataset và đối chiếu nghiên cứu về khả năng tổng quát hóa giữa các miền dữ liệu, rồi chọn cải tiến có giả thuyết rõ ràng và cách kiểm chứng, đồng thời bảo toàn lợi thế Table 2.
 
-Ran terminal command: Get-Content -LiteralPath 'model\QuangV3.py' -Encoding UTF8 -Raw
+Ran terminal command: Get-Content -LiteralPath 'model\RGCNBackbone.py' -Encoding UTF8 -Raw
 Get-Content -LiteralPath 'docs\PRDetect_RGCN_v3_tong_hop.md' -Encoding UTF8 | Select-Object -First 105
 Get-Content -LiteralPath 'building_graph.py' -Encoding UTF8 | Select-Object -First 200
 Get-Content -LiteralPath 'dep_vocab.json' -Encoding UTF8 -Raw
@@ -53,13 +53,13 @@ Completed with input: {
   "resourcePath": "D:\\Tailieu\\HK7\\HT Thông minh\\PRDetect-Research"
 }
 
-Ran terminal command: & '.\.venv\Scripts\python.exe' -c 'import torch; from model.QuangV3 import Net, fwd_mask; import numpy as np; net=Net(51,in_dim=4,d=8,nb=2,L=1,aug="swap",aug_max=1.0); x=torch.eye(4); src=torch.tensor([0,1,2,3]); dst=torch.tensor([1,1,3,3]); rel=torch.tensor([2,1,2,1]); bidx=torch.tensor([0,0,1,1]); hits=0; changed=0
+Ran terminal command: & '.\.venv\Scripts\python.exe' -c 'import torch; from model.RGCNBackbone import Net, fwd_mask; import numpy as np; net=Net(51,in_dim=4,d=8,nb=2,L=1,aug="swap",aug_max=1.0); x=torch.eye(4); src=torch.tensor([0,1,2,3]); dst=torch.tensor([1,1,3,3]); rel=torch.tensor([2,1,2,1]); bidx=torch.tensor([0,0,1,1]); hits=0; changed=0
 for seed in range(20):
  g=torch.Generator().manual_seed(seed); out=net._augment(x,src,dst,rel,bidx,2,"swap",g); donor=out.argmax(1); changed+=int((donor"'!=torch.arange(4)).sum()); hits+=int((bidx[donor]!=bidx).sum())
 print("Changed nodes:",changed,"; donor from other graph/class:",hits); print("fwd_mask ids 2,24,25,34,50:",fwd_mask(np.array([2,24,25,34,50]),51,"low").tolist())'"'
 Tool execution failed: Exit code 1
 
-Ran terminal command: & '.\.venv\Scripts\python.exe' -c "import torch; from model.QuangV3 import Net, fwd_mask; import numpy as np; net=Net(51,in_dim=4,d=8,nb=2,L=1,aug='swap',aug_max=1.0); x=torch.eye(4); src=torch.tensor([0,1,2,3]); dst=torch.tensor([1,1,3,3]); rel=torch.tensor([2,1,2,1]); bidx=torch.tensor([0,0,1,1]); hits=0; changed=0
+Ran terminal command: & '.\.venv\Scripts\python.exe' -c "import torch; from model.RGCNBackbone import Net, fwd_mask; import numpy as np; net=Net(51,in_dim=4,d=8,nb=2,L=1,aug='swap',aug_max=1.0); x=torch.eye(4); src=torch.tensor([0,1,2,3]); dst=torch.tensor([1,1,3,3]); rel=torch.tensor([2,1,2,1]); bidx=torch.tensor([0,0,1,1]); hits=0; changed=0
 for seed in range(20):
  g=torch.Generator().manual_seed(seed); out=net._augment(x,src,dst,rel,bidx,2,'swap',g); donor=out.argmax(1); changed+=int((donor"'!=torch.arange(4)).sum()); hits+=int((bidx[donor]!=bidx).sum())
 print('"'Changed nodes:',changed,'; donor from other graph/class:',hits); print('fwd_mask ids 2,24,25,34,50:',fwd_mask(np.array([2,24,25,34,50]),51,'low').tolist())"
@@ -73,7 +73,7 @@ Searched the web for validation
 
 Hướng phù hợp nhất để thử là tăng khả năng tổng quát hóa ngay trong V3 bằng biến đổi thống kê đặc trưng, giữ nguyên graph, encoder và nhánh cấu trúc. Mình cũng thấy swap hiện chọn nút trong toàn batch mà không ràng buộc nhãn AI/human; đây là một biến đáng tách riêng trong ablation, chưa đủ bằng chứng để gọi là nguyên nhân gây giảm điểm.
 
-Ran terminal command: rg -n 'def fwd_mask|def _augment|key = node_rel|node_rel\[|self.ln0|sproj|mx =|if bidirectional|bidirectional=False|rel_id =|if self.mode' model\QuangV3.py building_graph.py
+Ran terminal command: rg -n 'def fwd_mask|def _augment|key = node_rel|node_rel\[|self.ln0|sproj|mx =|if bidirectional|bidirectional=False|rel_id =|if self.mode' model\RGCNBackbone.py building_graph.py
 Get-Content -LiteralPath 'C:\Users\ADMIN\AppData\Roaming\Code\agentPlugins\vscode-synced-customization-agent-host-codex-217238766\203683680\skills\python-fact-grounded-coding\SKILL.md' -TotalCount 10
 
 

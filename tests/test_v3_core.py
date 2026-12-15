@@ -59,7 +59,7 @@ class V3CoreCliTests(unittest.TestCase):
             self.assertEqual(set(paths), {"2021", "2022"})
 
     def test_core_source_has_no_removed_experiment_hooks(self):
-        sources = [ROOT / "model/QuangV3.py", ROOT / "train_v3.py", ROOT / "evaluate_v3_quang.py"]
+        sources = [ROOT / "model/RGCNBackbone.py", ROOT / "train_v3.py", ROOT / "evaluate_v3_quang.py"]
         removed = ("meanlogit", "cmixstyle", "classpreserving", "restricted", "structuralmap")
         combined = "\n".join(path.read_text(encoding="utf-8").lower() for path in sources)
         self.assertFalse(any(token in combined for token in removed))
@@ -104,7 +104,7 @@ class V3CoreNumericalTests(unittest.TestCase):
     def test_forward_backward_optimizer_and_syntax_swap(self):
         import torch
 
-        from model.QuangV3 import Net
+        from model.RGCNBackbone import Net
 
         torch.manual_seed(7)
         model = Net(4, d=8, nb=2, L=1, p=0.1, p_in=0.0, aug="swap", aug_max=1.0)

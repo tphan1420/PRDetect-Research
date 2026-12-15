@@ -1,0 +1,226 @@
+config_id,seed,table,condition,split,samples,model,accuracy,auc,f1_human,recall_ai,recall_human
+edge_twenty,2020,table2,Original,hc3_test,1000,legacy,0.988,0.9985717943383847,0.9880478087649402,0.9959514170040485,0.9802371541501976
+edge_twenty,2020,table2,Original,hc3_test,1000,full,0.988,0.9978796946760333,0.9880478087649402,0.9959514170040485,0.9802371541501976
+edge_twenty,2020,table2,Original,hc3_test,1000,prdetect_retrained,0.986,,,,
+edge_twenty,2020,table4,Original,hc3_test,1000,legacy,0.988,0.9985717943383847,0.9880478087649402,0.9959514170040485,0.9802371541501976
+edge_twenty,2020,table4,Original,hc3_test,1000,full,0.988,0.9978796946760333,0.9880478087649402,0.9959514170040485,0.9802371541501976
+edge_twenty,2020,table4,Original,hc3_test,1000,prdetect_retrained,0.986,,,,
+edge_twenty,2022,table2,Original,hc3_test,1000,legacy,0.981,0.9987478196860348,0.981094527363184,0.9878542510121457,0.974308300395257
+edge_twenty,2022,table2,Original,hc3_test,1000,full,0.981,0.9985957977948825,0.9809428284854563,0.9959514170040485,0.9664031620553359
+edge_twenty,2022,table2,Original,hc3_test,1000,prdetect_retrained,0.989,,,,
+edge_twenty,2022,table4,Original,hc3_test,1000,legacy,0.981,0.9987478196860348,0.981094527363184,0.9878542510121457,0.974308300395257
+edge_twenty,2022,table4,Original,hc3_test,1000,full,0.981,0.9985957977948825,0.9809428284854563,0.9959514170040485,0.9664031620553359
+edge_twenty,2022,table4,Original,hc3_test,1000,prdetect_retrained,0.989,,,,
+edge_twenty,2024,table2,Original,hc3_test,1000,legacy,0.988,0.998735817957786,0.9881422924901185,0.9878542510121457,0.9881422924901185
+edge_twenty,2024,table2,Original,hc3_test,1000,full,0.99,0.9990558640444225,0.9900398406374502,0.9979757085020243,0.9822134387351779
+edge_twenty,2024,table2,Original,hc3_test,1000,prdetect_retrained,0.978,,,,
+edge_twenty,2024,table4,Original,hc3_test,1000,legacy,0.988,0.998735817957786,0.9881422924901185,0.9878542510121457,0.9881422924901185
+edge_twenty,2024,table4,Original,hc3_test,1000,full,0.99,0.9990558640444225,0.9900398406374502,0.9979757085020243,0.9822134387351779
+edge_twenty,2024,table4,Original,hc3_test,1000,prdetect_retrained,0.978,,,,
+edge_twenty,2025,table2,Original,hc3_test,1000,legacy,0.988,0.9990958698052519,0.9881188118811881,0.9898785425101214,0.9861660079051383
+edge_twenty,2025,table2,Original,hc3_test,1000,full,0.985,0.9988398329359427,0.9850746268656716,0.9919028340080972,0.9782608695652174
+edge_twenty,2025,table2,Original,hc3_test,1000,prdetect_retrained,0.989,,,,
+edge_twenty,2025,table4,Original,hc3_test,1000,legacy,0.988,0.9990958698052519,0.9881188118811881,0.9898785425101214,0.9861660079051383
+edge_twenty,2025,table4,Original,hc3_test,1000,full,0.985,0.9988398329359427,0.9850746268656716,0.9919028340080972,0.9782608695652174
+edge_twenty,2025,table4,Original,hc3_test,1000,prdetect_retrained,0.989,,,,
+edge_twenty,2026,table2,Original,hc3_test,1000,legacy,0.987,0.9984157718711495,0.9871414441147379,0.9878542510121457,0.9861660079051383
+edge_twenty,2026,table2,Original,hc3_test,1000,full,0.987,0.9980757229040982,0.9870388833499502,0.9959514170040485,0.9782608695652174
+edge_twenty,2026,table2,Original,hc3_test,1000,prdetect_retrained,0.985,,,,
+edge_twenty,2026,table4,Original,hc3_test,1000,legacy,0.987,0.9984157718711495,0.9871414441147379,0.9878542510121457,0.9861660079051383
+edge_twenty,2026,table4,Original,hc3_test,1000,full,0.987,0.9980757229040982,0.9870388833499502,0.9959514170040485,0.9782608695652174
+edge_twenty,2026,table4,Original,hc3_test,1000,prdetect_retrained,0.985,,,,
+edge_twenty,2020,table2,Synonym 5%,hc3_test_adj_5_synonym_replace,1000,legacy,0.987,0.9984917828167256,0.9870646766169154,0.9939271255060729,0.9802371541501976
+edge_twenty,2020,table2,Synonym 5%,hc3_test_adj_5_synonym_replace,1000,full,0.988,0.9978436894912868,0.9880478087649402,0.9959514170040485,0.9802371541501976
+edge_twenty,2020,table2,Synonym 5%,hc3_test_adj_5_synonym_replace,1000,prdetect_retrained,0.986,,,,
+edge_twenty,2022,table2,Synonym 5%,hc3_test_adj_5_synonym_replace,1000,legacy,0.981,0.9987158150773712,0.9811320754716981,0.9858299595141701,0.9762845849802372
+edge_twenty,2022,table2,Synonym 5%,hc3_test_adj_5_synonym_replace,1000,full,0.983,0.9986278024035461,0.982982982982983,0.9959514170040485,0.9703557312252964
+edge_twenty,2022,table2,Synonym 5%,hc3_test_adj_5_synonym_replace,1000,prdetect_retrained,0.989,,,,
+edge_twenty,2024,table2,Synonym 5%,hc3_test_adj_5_synonym_replace,1000,legacy,0.989,0.9986838104687075,0.9891196834817013,0.9898785425101214,0.9881422924901185
+edge_twenty,2024,table2,Synonym 5%,hc3_test_adj_5_synonym_replace,1000,full,0.991,0.9990598646205053,0.991044776119403,0.9979757085020243,0.9841897233201581
+edge_twenty,2024,table2,Synonym 5%,hc3_test_adj_5_synonym_replace,1000,prdetect_retrained,0.978,,,,
+edge_twenty,2025,table2,Synonym 5%,hc3_test_adj_5_synonym_replace,1000,legacy,0.987,0.9991198732617497,0.9871414441147379,0.9878542510121457,0.9861660079051383
+edge_twenty,2025,table2,Synonym 5%,hc3_test_adj_5_synonym_replace,1000,full,0.985,0.9988678369685234,0.9850746268656716,0.9919028340080972,0.9782608695652174
+edge_twenty,2025,table2,Synonym 5%,hc3_test_adj_5_synonym_replace,1000,prdetect_retrained,0.99,,,,
+edge_twenty,2026,table2,Synonym 5%,hc3_test_adj_5_synonym_replace,1000,legacy,0.987,0.9982077419148357,0.9871414441147379,0.9878542510121457,0.9861660079051383
+edge_twenty,2026,table2,Synonym 5%,hc3_test_adj_5_synonym_replace,1000,full,0.986,0.9980277159911027,0.9860557768924303,0.9939271255060729,0.9782608695652174
+edge_twenty,2026,table2,Synonym 5%,hc3_test_adj_5_synonym_replace,1000,prdetect_retrained,0.985,,,,
+edge_twenty,2020,table2,Synonym 10%,hc3_test_adj_10_synonym_replace,1000,legacy,0.987,0.9984757805123938,0.9870646766169154,0.9939271255060729,0.9802371541501976
+edge_twenty,2020,table2,Synonym 10%,hc3_test_adj_10_synonym_replace,1000,full,0.988,0.9978036837304572,0.9880478087649402,0.9959514170040485,0.9802371541501976
+edge_twenty,2020,table2,Synonym 10%,hc3_test_adj_10_synonym_replace,1000,prdetect_retrained,0.985,,,,
+edge_twenty,2022,table2,Synonym 10%,hc3_test_adj_10_synonym_replace,1000,legacy,0.983,0.9987478196860348,0.9831181727904668,0.9878542510121457,0.9782608695652174
+edge_twenty,2022,table2,Synonym 10%,hc3_test_adj_10_synonym_replace,1000,full,0.985,0.9986198012513803,0.985014985014985,0.9959514170040485,0.974308300395257
+edge_twenty,2022,table2,Synonym 10%,hc3_test_adj_10_synonym_replace,1000,prdetect_retrained,0.988,,,,
+edge_twenty,2024,table2,Synonym 10%,hc3_test_adj_10_synonym_replace,1000,legacy,0.989,0.9986798098926245,0.9891196834817013,0.9898785425101214,0.9881422924901185
+edge_twenty,2024,table2,Synonym 10%,hc3_test_adj_10_synonym_replace,1000,full,0.991,0.9990478628922566,0.991044776119403,0.9979757085020243,0.9841897233201581
+edge_twenty,2024,table2,Synonym 10%,hc3_test_adj_10_synonym_replace,1000,prdetect_retrained,0.975,,,,
+edge_twenty,2025,table2,Synonym 10%,hc3_test_adj_10_synonym_replace,1000,legacy,0.987,0.999087868653086,0.9871414441147379,0.9878542510121457,0.9861660079051383
+edge_twenty,2025,table2,Synonym 10%,hc3_test_adj_10_synonym_replace,1000,full,0.985,0.9987998271751132,0.9850746268656716,0.9919028340080972,0.9782608695652174
+edge_twenty,2025,table2,Synonym 10%,hc3_test_adj_10_synonym_replace,1000,prdetect_retrained,0.989,,,,
+edge_twenty,2026,table2,Synonym 10%,hc3_test_adj_10_synonym_replace,1000,legacy,0.985,0.9981157286649278,0.9851924975320829,0.9838056680161943,0.9861660079051383
+edge_twenty,2026,table2,Synonym 10%,hc3_test_adj_10_synonym_replace,1000,full,0.986,0.9979837096541903,0.9860834990059643,0.9919028340080972,0.9802371541501976
+edge_twenty,2026,table2,Synonym 10%,hc3_test_adj_10_synonym_replace,1000,prdetect_retrained,0.984,,,,
+edge_twenty,2020,table2,Synonym 20%,hc3_test_adj_20_synonym_replace,1000,legacy,0.988,0.9984197724472325,0.9880715705765407,0.9939271255060729,0.9822134387351779
+edge_twenty,2020,table2,Synonym 20%,hc3_test_adj_20_synonym_replace,1000,full,0.989,0.9977796802739595,0.9890547263681592,0.9959514170040485,0.9822134387351779
+edge_twenty,2020,table2,Synonym 20%,hc3_test_adj_20_synonym_replace,1000,prdetect_retrained,0.984,,,,
+edge_twenty,2022,table2,Synonym 20%,hc3_test_adj_20_synonym_replace,1000,legacy,0.983,0.9984717799363109,0.9831181727904668,0.9878542510121457,0.9782608695652174
+edge_twenty,2022,table2,Synonym 20%,hc3_test_adj_20_synonym_replace,1000,full,0.984,0.9985797954905506,0.9840319361277445,0.9939271255060729,0.974308300395257
+edge_twenty,2022,table2,Synonym 20%,hc3_test_adj_20_synonym_replace,1000,prdetect_retrained,0.987,,,,
+edge_twenty,2024,table2,Synonym 20%,hc3_test_adj_20_synonym_replace,1000,legacy,0.988,0.9984117712950665,0.9881422924901185,0.9878542510121457,0.9881422924901185
+edge_twenty,2024,table2,Synonym 20%,hc3_test_adj_20_synonym_replace,1000,full,0.99,0.9988838392728554,0.9900596421471173,0.9959514170040485,0.9841897233201581
+edge_twenty,2024,table2,Synonym 20%,hc3_test_adj_20_synonym_replace,1000,prdetect_retrained,0.976,,,,
+edge_twenty,2025,table2,Synonym 20%,hc3_test_adj_20_synonym_replace,1000,legacy,0.988,0.998999855979261,0.9881422924901185,0.9878542510121457,0.9881422924901185
+edge_twenty,2025,table2,Synonym 20%,hc3_test_adj_20_synonym_replace,1000,full,0.987,0.9986758093165415,0.9870903674280039,0.9919028340080972,0.9822134387351779
+edge_twenty,2025,table2,Synonym 20%,hc3_test_adj_20_synonym_replace,1000,prdetect_retrained,0.989,,,,
+edge_twenty,2026,table2,Synonym 20%,hc3_test_adj_20_synonym_replace,1000,legacy,0.983,0.9979317021651117,0.983218163869694,0.9817813765182186,0.9841897233201581
+edge_twenty,2026,table2,Synonym 20%,hc3_test_adj_20_synonym_replace,1000,full,0.985,0.9978596917956185,0.9851042701092354,0.9898785425101214,0.9802371541501976
+edge_twenty,2026,table2,Synonym 20%,hc3_test_adj_20_synonym_replace,1000,prdetect_retrained,0.983,,,,
+edge_twenty,2020,table2,Synonym 30%,hc3_test_adj_30_synonym_replace,1000,legacy,0.986,0.9983637643820711,0.9860834990059643,0.9919028340080972,0.9802371541501976
+edge_twenty,2020,table2,Synonym 30%,hc3_test_adj_30_synonym_replace,1000,full,0.987,0.9976956681762174,0.9870646766169154,0.9939271255060729,0.9802371541501976
+edge_twenty,2020,table2,Synonym 30%,hc3_test_adj_30_synonym_replace,1000,prdetect_retrained,0.981,,,,
+edge_twenty,2022,table2,Synonym 30%,hc3_test_adj_30_synonym_replace,1000,legacy,0.983,0.9983917684146517,0.9831181727904668,0.9878542510121457,0.9782608695652174
+edge_twenty,2022,table2,Synonym 30%,hc3_test_adj_30_synonym_replace,1000,full,0.984,0.9985677937623018,0.9840319361277445,0.9939271255060729,0.974308300395257
+edge_twenty,2022,table2,Synonym 30%,hc3_test_adj_30_synonym_replace,1000,prdetect_retrained,0.987,,,,
+edge_twenty,2024,table2,Synonym 30%,hc3_test_adj_30_synonym_replace,1000,legacy,0.986,0.998355763229905,0.9861932938856016,0.9838056680161943,0.9881422924901185
+edge_twenty,2024,table2,Synonym 30%,hc3_test_adj_30_synonym_replace,1000,full,0.99,0.9988878398489383,0.9900596421471173,0.9959514170040485,0.9841897233201581
+edge_twenty,2024,table2,Synonym 30%,hc3_test_adj_30_synonym_replace,1000,prdetect_retrained,0.976,,,,
+edge_twenty,2025,table2,Synonym 30%,hc3_test_adj_30_synonym_replace,1000,legacy,0.987,0.9989598502184315,0.9871668311944719,0.9858299595141701,0.9881422924901185
+edge_twenty,2025,table2,Synonym 30%,hc3_test_adj_30_synonym_replace,1000,full,0.986,0.9986838104687075,0.9861111111111112,0.9898785425101214,0.9822134387351779
+edge_twenty,2025,table2,Synonym 30%,hc3_test_adj_30_synonym_replace,1000,prdetect_retrained,0.987,,,,
+edge_twenty,2026,table2,Synonym 30%,hc3_test_adj_30_synonym_replace,1000,legacy,0.982,0.9978876958281993,0.9822834645669292,0.9777327935222672,0.9861660079051383
+edge_twenty,2026,table2,Synonym 30%,hc3_test_adj_30_synonym_replace,1000,full,0.986,0.9978316877630379,0.9861111111111112,0.9898785425101214,0.9822134387351779
+edge_twenty,2026,table2,Synonym 30%,hc3_test_adj_30_synonym_replace,1000,prdetect_retrained,0.984,,,,
+edge_twenty,2020,table3,Original,gpt3.5_mixed_test_split,1000,legacy,0.784,0.892156,0.8095238095238095,0.65,0.918
+edge_twenty,2020,table3,Original,gpt3.5_mixed_test_split,1000,full,0.788,0.9056759999999998,0.8120567375886525,0.66,0.916
+edge_twenty,2020,table3,Original,gpt3.5_mixed_test_split,1000,prdetect_retrained,0.692,,,,
+edge_twenty,2022,table3,Original,gpt3.5_mixed_test_split,1000,legacy,0.753,0.9156679999999999,0.7973748974569319,0.534,0.972
+edge_twenty,2022,table3,Original,gpt3.5_mixed_test_split,1000,full,0.862,0.9286040000000001,0.8649706457925636,0.84,0.884
+edge_twenty,2022,table3,Original,gpt3.5_mixed_test_split,1000,prdetect_retrained,0.699,,,,
+edge_twenty,2024,table3,Original,gpt3.5_mixed_test_split,1000,legacy,0.714,0.8738000000000001,0.7697262479871175,0.472,0.956
+edge_twenty,2024,table3,Original,gpt3.5_mixed_test_split,1000,full,0.837,0.9234439999999999,0.8494921514312096,0.754,0.92
+edge_twenty,2024,table3,Original,gpt3.5_mixed_test_split,1000,prdetect_retrained,0.701,,,,
+edge_twenty,2025,table3,Original,gpt3.5_mixed_test_split,1000,legacy,0.708,0.900372,0.7667731629392971,0.456,0.96
+edge_twenty,2025,table3,Original,gpt3.5_mixed_test_split,1000,full,0.796,0.9108559999999999,0.8241379310344827,0.636,0.956
+edge_twenty,2025,table3,Original,gpt3.5_mixed_test_split,1000,prdetect_retrained,0.686,,,,
+edge_twenty,2026,table3,Original,gpt3.5_mixed_test_split,1000,legacy,0.712,0.912628,0.7728706624605678,0.444,0.98
+edge_twenty,2026,table3,Original,gpt3.5_mixed_test_split,1000,full,0.824,0.9278879999999999,0.8434163701067615,0.7,0.948
+edge_twenty,2026,table3,Original,gpt3.5_mixed_test_split,1000,prdetect_retrained,0.713,,,,
+edge_twenty,2020,table3,Synonym 5%,gpt3.5_mixed_test_adj_5_synonym_replace,1000,legacy,0.775,0.8906639999999999,0.8058671268334772,0.616,0.934
+edge_twenty,2020,table3,Synonym 5%,gpt3.5_mixed_test_adj_5_synonym_replace,1000,full,0.781,0.90644,0.8093994778067886,0.632,0.93
+edge_twenty,2020,table3,Synonym 5%,gpt3.5_mixed_test_adj_5_synonym_replace,1000,prdetect_retrained,0.685,,,,
+edge_twenty,2022,table3,Synonym 5%,gpt3.5_mixed_test_adj_5_synonym_replace,1000,legacy,0.741,0.914508,0.7896019496344435,0.51,0.972
+edge_twenty,2022,table3,Synonym 5%,gpt3.5_mixed_test_adj_5_synonym_replace,1000,full,0.858,0.9256559999999999,0.8631984585741811,0.82,0.896
+edge_twenty,2022,table3,Synonym 5%,gpt3.5_mixed_test_adj_5_synonym_replace,1000,prdetect_retrained,0.697,,,,
+edge_twenty,2024,table3,Synonym 5%,gpt3.5_mixed_test_adj_5_synonym_replace,1000,legacy,0.71,0.8779,0.7694753577106518,0.452,0.968
+edge_twenty,2024,table3,Synonym 5%,gpt3.5_mixed_test_adj_5_synonym_replace,1000,full,0.836,0.9247520000000001,0.8506375227686703,0.738,0.934
+edge_twenty,2024,table3,Synonym 5%,gpt3.5_mixed_test_adj_5_synonym_replace,1000,prdetect_retrained,0.693,,,,
+edge_twenty,2025,table3,Synonym 5%,gpt3.5_mixed_test_adj_5_synonym_replace,1000,legacy,0.702,0.902784,0.7642405063291139,0.438,0.966
+edge_twenty,2025,table3,Synonym 5%,gpt3.5_mixed_test_adj_5_synonym_replace,1000,full,0.792,0.9101079999999998,0.821917808219178,0.624,0.96
+edge_twenty,2025,table3,Synonym 5%,gpt3.5_mixed_test_adj_5_synonym_replace,1000,prdetect_retrained,0.675,,,,
+edge_twenty,2026,table3,Synonym 5%,gpt3.5_mixed_test_adj_5_synonym_replace,1000,legacy,0.693,0.907276,0.7614607614607615,0.406,0.98
+edge_twenty,2026,table3,Synonym 5%,gpt3.5_mixed_test_adj_5_synonym_replace,1000,full,0.819,0.9262039999999999,0.8402471315092674,0.686,0.952
+edge_twenty,2026,table3,Synonym 5%,gpt3.5_mixed_test_adj_5_synonym_replace,1000,prdetect_retrained,0.707,,,,
+edge_twenty,2020,table3,Synonym 10%,gpt3.5_mixed_test_adj_10_synonym_replace,1000,legacy,0.771,0.890484,0.8030954428202923,0.608,0.934
+edge_twenty,2020,table3,Synonym 10%,gpt3.5_mixed_test_adj_10_synonym_replace,1000,full,0.777,0.905652,0.8065915004336514,0.624,0.93
+edge_twenty,2020,table3,Synonym 10%,gpt3.5_mixed_test_adj_10_synonym_replace,1000,prdetect_retrained,0.684,,,,
+edge_twenty,2022,table3,Synonym 10%,gpt3.5_mixed_test_adj_10_synonym_replace,1000,legacy,0.738,0.9130039999999999,0.7876823338735819,0.504,0.972
+edge_twenty,2022,table3,Synonym 10%,gpt3.5_mixed_test_adj_10_synonym_replace,1000,full,0.855,0.925616,0.861244019138756,0.81,0.9
+edge_twenty,2022,table3,Synonym 10%,gpt3.5_mixed_test_adj_10_synonym_replace,1000,prdetect_retrained,0.689,,,,
+edge_twenty,2024,table3,Synonym 10%,gpt3.5_mixed_test_adj_10_synonym_replace,1000,legacy,0.705,0.87668,0.7664291369754552,0.442,0.968
+edge_twenty,2024,table3,Synonym 10%,gpt3.5_mixed_test_adj_10_synonym_replace,1000,full,0.833,0.92414,0.848868778280543,0.728,0.938
+edge_twenty,2024,table3,Synonym 10%,gpt3.5_mixed_test_adj_10_synonym_replace,1000,prdetect_retrained,0.688,,,,
+edge_twenty,2025,table3,Synonym 10%,gpt3.5_mixed_test_adj_10_synonym_replace,1000,legacy,0.697,0.901572,0.7612293144208038,0.428,0.966
+edge_twenty,2025,table3,Synonym 10%,gpt3.5_mixed_test_adj_10_synonym_replace,1000,full,0.784,0.9095119999999999,0.8163265306122449,0.608,0.96
+edge_twenty,2025,table3,Synonym 10%,gpt3.5_mixed_test_adj_10_synonym_replace,1000,prdetect_retrained,0.676,,,,
+edge_twenty,2026,table3,Synonym 10%,gpt3.5_mixed_test_adj_10_synonym_replace,1000,legacy,0.687,0.9055719999999999,0.7579273008507347,0.394,0.98
+edge_twenty,2026,table3,Synonym 10%,gpt3.5_mixed_test_adj_10_synonym_replace,1000,full,0.813,0.924952,0.8366812227074236,0.668,0.958
+edge_twenty,2026,table3,Synonym 10%,gpt3.5_mixed_test_adj_10_synonym_replace,1000,prdetect_retrained,0.702,,,,
+edge_twenty,2020,table3,Synonym 20%,gpt3.5_mixed_test_adj_20_synonym_replace,1000,legacy,0.766,0.8891479999999999,0.8,0.596,0.936
+edge_twenty,2020,table3,Synonym 20%,gpt3.5_mixed_test_adj_20_synonym_replace,1000,full,0.772,0.9049679999999999,0.803448275862069,0.612,0.932
+edge_twenty,2020,table3,Synonym 20%,gpt3.5_mixed_test_adj_20_synonym_replace,1000,prdetect_retrained,0.672,,,,
+edge_twenty,2022,table3,Synonym 20%,gpt3.5_mixed_test_adj_20_synonym_replace,1000,legacy,0.735,0.91386,0.7857720291026677,0.498,0.972
+edge_twenty,2022,table3,Synonym 20%,gpt3.5_mixed_test_adj_20_synonym_replace,1000,full,0.848,0.9250079999999999,0.8566037735849057,0.788,0.908
+edge_twenty,2022,table3,Synonym 20%,gpt3.5_mixed_test_adj_20_synonym_replace,1000,prdetect_retrained,0.682,,,,
+edge_twenty,2024,table3,Synonym 20%,gpt3.5_mixed_test_adj_20_synonym_replace,1000,legacy,0.698,0.877696,0.7629513343799058,0.424,0.972
+edge_twenty,2024,table3,Synonym 20%,gpt3.5_mixed_test_adj_20_synonym_replace,1000,full,0.826,0.924768,0.8454706927175843,0.7,0.952
+edge_twenty,2024,table3,Synonym 20%,gpt3.5_mixed_test_adj_20_synonym_replace,1000,prdetect_retrained,0.673,,,,
+edge_twenty,2025,table3,Synonym 20%,gpt3.5_mixed_test_adj_20_synonym_replace,1000,legacy,0.694,0.902136,0.7605633802816901,0.416,0.972
+edge_twenty,2025,table3,Synonym 20%,gpt3.5_mixed_test_adj_20_synonym_replace,1000,full,0.773,0.9105920000000001,0.8097233864207879,0.58,0.966
+edge_twenty,2025,table3,Synonym 20%,gpt3.5_mixed_test_adj_20_synonym_replace,1000,prdetect_retrained,0.673,,,,
+edge_twenty,2026,table3,Synonym 20%,gpt3.5_mixed_test_adj_20_synonym_replace,1000,legacy,0.676,0.9057399999999999,0.7515337423312883,0.372,0.98
+edge_twenty,2026,table3,Synonym 20%,gpt3.5_mixed_test_adj_20_synonym_replace,1000,full,0.798,0.925076,0.827054794520548,0.63,0.966
+edge_twenty,2026,table3,Synonym 20%,gpt3.5_mixed_test_adj_20_synonym_replace,1000,prdetect_retrained,0.696,,,,
+edge_twenty,2020,table3,Synonym 30%,gpt3.5_mixed_test_adj_30_synonym_replace,1000,legacy,0.766,0.885836,0.8003412969283277,0.594,0.938
+edge_twenty,2020,table3,Synonym 30%,gpt3.5_mixed_test_adj_30_synonym_replace,1000,full,0.772,0.9029520000000001,0.8041237113402062,0.608,0.936
+edge_twenty,2020,table3,Synonym 30%,gpt3.5_mixed_test_adj_30_synonym_replace,1000,prdetect_retrained,0.667,,,,
+edge_twenty,2022,table3,Synonym 30%,gpt3.5_mixed_test_adj_30_synonym_replace,1000,legacy,0.723,0.9106239999999999,0.7785771382893685,0.472,0.974
+edge_twenty,2022,table3,Synonym 30%,gpt3.5_mixed_test_adj_30_synonym_replace,1000,full,0.839,0.922824,0.851063829787234,0.758,0.92
+edge_twenty,2022,table3,Synonym 30%,gpt3.5_mixed_test_adj_30_synonym_replace,1000,prdetect_retrained,0.672,,,,
+edge_twenty,2024,table3,Synonym 30%,gpt3.5_mixed_test_adj_30_synonym_replace,1000,legacy,0.695,0.8734080000000001,0.7619047619047619,0.414,0.976
+edge_twenty,2024,table3,Synonym 30%,gpt3.5_mixed_test_adj_30_synonym_replace,1000,full,0.814,0.92198,0.8374125874125874,0.67,0.958
+edge_twenty,2024,table3,Synonym 30%,gpt3.5_mixed_test_adj_30_synonym_replace,1000,prdetect_retrained,0.671,,,,
+edge_twenty,2025,table3,Synonym 30%,gpt3.5_mixed_test_adj_30_synonym_replace,1000,legacy,0.685,0.8993559999999999,0.7552447552447552,0.398,0.972
+edge_twenty,2025,table3,Synonym 30%,gpt3.5_mixed_test_adj_30_synonym_replace,1000,full,0.753,0.9089520000000001,0.7963726298433635,0.54,0.966
+edge_twenty,2025,table3,Synonym 30%,gpt3.5_mixed_test_adj_30_synonym_replace,1000,prdetect_retrained,0.662,,,,
+edge_twenty,2026,table3,Synonym 30%,gpt3.5_mixed_test_adj_30_synonym_replace,1000,legacy,0.67,0.903024,0.7480916030534351,0.36,0.98
+edge_twenty,2026,table3,Synonym 30%,gpt3.5_mixed_test_adj_30_synonym_replace,1000,full,0.782,0.9222560000000001,0.8161888701517707,0.596,0.968
+edge_twenty,2026,table3,Synonym 30%,gpt3.5_mixed_test_adj_30_synonym_replace,1000,prdetect_retrained,0.691,,,,
+edge_twenty,2020,table4,Insert 25%,hc3_test_insert_25,1000,legacy,0.956,0.9963234705797634,0.9581749049429658,0.9149797570850202,0.9960474308300395
+edge_twenty,2020,table4,Insert 25%,hc3_test_insert_25,1000,full,0.956,0.9951793058200381,0.9581749049429658,0.9149797570850202,0.9960474308300395
+edge_twenty,2020,table4,Insert 25%,hc3_test_insert_25,1000,prdetect_retrained,0.901,,,,
+edge_twenty,2022,table4,Insert 25%,hc3_test_insert_25,1000,legacy,0.931,0.9942431710166264,0.935813953488372,0.8663967611336032,0.9940711462450593
+edge_twenty,2022,table4,Insert 25%,hc3_test_insert_25,1000,full,0.931,0.995099294298379,0.935813953488372,0.8663967611336032,0.9940711462450593
+edge_twenty,2022,table4,Insert 25%,hc3_test_insert_25,1000,prdetect_retrained,0.881,,,,
+edge_twenty,2024,table4,Insert 25%,hc3_test_insert_25,1000,legacy,0.935,0.9946712326575027,0.9393090569561158,0.8744939271255061,0.9940711462450593
+edge_twenty,2024,table4,Insert 25%,hc3_test_insert_25,1000,full,0.936,0.9958514026019747,0.9401869158878504,0.8765182186234818,0.9940711462450593
+edge_twenty,2024,table4,Insert 25%,hc3_test_insert_25,1000,prdetect_retrained,0.849,,,,
+edge_twenty,2025,table4,Insert 25%,hc3_test_insert_25,1000,legacy,0.939,0.997095581763774,0.9431500465983225,0.8765182186234818,1.0
+edge_twenty,2025,table4,Insert 25%,hc3_test_insert_25,1000,full,0.939,0.996739530492391,0.9431500465983225,0.8765182186234818,1.0
+edge_twenty,2025,table4,Insert 25%,hc3_test_insert_25,1000,prdetect_retrained,0.899,,,,
+edge_twenty,2026,table4,Insert 25%,hc3_test_insert_25,1000,legacy,0.925,0.9944832055816037,0.9308755760368663,0.8502024291497976,0.9980237154150198
+edge_twenty,2026,table4,Insert 25%,hc3_test_insert_25,1000,full,0.927,0.9955353570914212,0.9324699352451434,0.8562753036437247,0.9960474308300395
+edge_twenty,2026,table4,Insert 25%,hc3_test_insert_25,1000,prdetect_retrained,0.866,,,,
+edge_twenty,2020,table4,Repeat 25%,hc3_test_repeat_25,1000,legacy,0.982,0.9989678513705974,0.9822834645669292,0.9777327935222672,0.9861660079051383
+edge_twenty,2020,table4,Repeat 25%,hc3_test_repeat_25,1000,full,0.982,0.9985357891536382,0.9822834645669292,0.9777327935222672,0.9861660079051383
+edge_twenty,2020,table4,Repeat 25%,hc3_test_repeat_25,1000,prdetect_retrained,0.974,,,,
+edge_twenty,2022,table4,Repeat 25%,hc3_test_repeat_25,1000,legacy,0.977,0.9979237010129459,0.9775171065493646,0.9655870445344129,0.9881422924901185
+edge_twenty,2022,table4,Repeat 25%,hc3_test_repeat_25,1000,full,0.978,0.9984717799363109,0.9784735812133072,0.9676113360323887,0.9881422924901185
+edge_twenty,2022,table4,Repeat 25%,hc3_test_repeat_25,1000,prdetect_retrained,0.974,,,,
+edge_twenty,2024,table4,Repeat 25%,hc3_test_repeat_25,1000,legacy,0.984,0.9987158150773712,0.984375,0.97165991902834,0.9960474308300395
+edge_twenty,2024,table4,Repeat 25%,hc3_test_repeat_25,1000,full,0.984,0.9991238738378327,0.9843444227005871,0.9736842105263158,0.9940711462450593
+edge_twenty,2024,table4,Repeat 25%,hc3_test_repeat_25,1000,prdetect_retrained,0.973,,,,
+edge_twenty,2025,table4,Repeat 25%,hc3_test_repeat_25,1000,legacy,0.983,0.999179881902994,0.9834146341463414,0.9696356275303644,0.9960474308300395
+edge_twenty,2025,table4,Repeat 25%,hc3_test_repeat_25,1000,full,0.984,0.9992118865116577,0.9843444227005871,0.9736842105263158,0.9940711462450593
+edge_twenty,2025,table4,Repeat 25%,hc3_test_repeat_25,1000,prdetect_retrained,0.975,,,,
+edge_twenty,2026,table4,Repeat 25%,hc3_test_repeat_25,1000,legacy,0.975,0.9978276871869549,0.9756572541382668,0.9595141700404858,0.9901185770750988
+edge_twenty,2026,table4,Repeat 25%,hc3_test_repeat_25,1000,full,0.979,0.9980077131106879,0.9794319294809011,0.9696356275303644,0.9881422924901185
+edge_twenty,2026,table4,Repeat 25%,hc3_test_repeat_25,1000,prdetect_retrained,0.972,,,,
+edge_twenty,2020,table4,Replace 25%,hc3_test_replace_25,1000,legacy,0.907,0.9925389256052871,0.9158371040723982,0.8117408906882592,1.0
+edge_twenty,2020,table4,Replace 25%,hc3_test_replace_25,1000,full,0.907,0.9932590293002193,0.9158371040723982,0.8117408906882592,1.0
+edge_twenty,2020,table4,Replace 25%,hc3_test_replace_25,1000,prdetect_retrained,0.764,,,,
+edge_twenty,2022,table4,Replace 25%,hc3_test_replace_25,1000,legacy,0.834,0.9878942567729754,0.858843537414966,0.6659919028340081,0.9980237154150198
+edge_twenty,2022,table4,Replace 25%,hc3_test_replace_25,1000,full,0.834,0.989742522923301,0.858843537414966,0.6659919028340081,0.9980237154150198
+edge_twenty,2022,table4,Replace 25%,hc3_test_replace_25,1000,prdetect_retrained,0.732,,,,
+edge_twenty,2024,table4,Replace 25%,hc3_test_replace_25,1000,legacy,0.84,0.9888543950328847,0.8632478632478633,0.6781376518218624,0.9980237154150198
+edge_twenty,2024,table4,Replace 25%,hc3_test_replace_25,1000,full,0.84,0.990102574770767,0.8632478632478633,0.6781376518218624,0.9980237154150198
+edge_twenty,2024,table4,Replace 25%,hc3_test_replace_25,1000,prdetect_retrained,0.679,,,,
+edge_twenty,2025,table4,Replace 25%,hc3_test_replace_25,1000,legacy,0.866,0.9910627130306764,0.8830715532286213,0.728744939271255,1.0
+edge_twenty,2025,table4,Replace 25%,hc3_test_replace_25,1000,full,0.866,0.99173080923653,0.8830715532286213,0.728744939271255,1.0
+edge_twenty,2025,table4,Replace 25%,hc3_test_replace_25,1000,prdetect_retrained,0.738,,,,
+edge_twenty,2026,table4,Replace 25%,hc3_test_replace_25,1000,legacy,0.837,0.990098574194684,0.8612765957446809,0.6700404858299596,1.0
+edge_twenty,2026,table4,Replace 25%,hc3_test_replace_25,1000,full,0.838,0.9933270390936294,0.8620102214650767,0.6720647773279352,1.0
+edge_twenty,2026,table4,Replace 25%,hc3_test_replace_25,1000,prdetect_retrained,0.722,,,,
+edge_twenty,2020,table4,Delete 25%,hc3_test_delete_25,1000,legacy,0.894,0.9894784849018259,0.9051878354203936,0.7854251012145749,1.0
+edge_twenty,2020,table4,Delete 25%,hc3_test_delete_25,1000,full,0.894,0.9896025027603975,0.9051878354203936,0.7854251012145749,1.0
+edge_twenty,2020,table4,Delete 25%,hc3_test_delete_25,1000,prdetect_retrained,0.729,,,,
+edge_twenty,2022,table4,Delete 25%,hc3_test_delete_25,1000,legacy,0.868,0.9875542078059241,0.8846153846153846,0.7327935222672065,1.0
+edge_twenty,2022,table4,Delete 25%,hc3_test_delete_25,1000,full,0.868,0.9890264198044518,0.8846153846153846,0.7327935222672065,1.0
+edge_twenty,2022,table4,Delete 25%,hc3_test_delete_25,1000,prdetect_retrained,0.727,,,,
+edge_twenty,2024,table4,Delete 25%,hc3_test_delete_25,1000,legacy,0.857,0.9835456305708021,0.8761904761904762,0.7105263157894737,1.0
+edge_twenty,2024,table4,Delete 25%,hc3_test_delete_25,1000,full,0.857,0.9851338592757357,0.8759757155247181,0.7125506072874493,0.9980237154150198
+edge_twenty,2024,table4,Delete 25%,hc3_test_delete_25,1000,prdetect_retrained,0.716,,,,
+edge_twenty,2025,table4,Delete 25%,hc3_test_delete_25,1000,legacy,0.856,0.9852498759821414,0.8754325259515571,0.708502024291498,1.0
+edge_twenty,2025,table4,Delete 25%,hc3_test_delete_25,1000,full,0.856,0.9848978252868413,0.8754325259515571,0.708502024291498,1.0
+edge_twenty,2025,table4,Delete 25%,hc3_test_delete_25,1000,prdetect_retrained,0.714,,,,
+edge_twenty,2026,table4,Delete 25%,hc3_test_delete_25,1000,legacy,0.845,0.9893264630106736,0.8671808054841473,0.6862348178137652,1.0
+edge_twenty,2026,table4,Delete 25%,hc3_test_delete_25,1000,full,0.847,0.9894584820214111,0.8686695278969957,0.6902834008097166,1.0
+edge_twenty,2026,table4,Delete 25%,hc3_test_delete_25,1000,prdetect_retrained,0.698,,,,

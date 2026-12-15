@@ -85,24 +85,13 @@ class AlignedScorer:
         import torch
         from model.RGCN import RGCN2
         state = torch.load(checkpoint, weights_only=True, map_location="cpu")
-        readout_bundle = None
         if state.get("format") in ("a1_background_v1", "a1_fusion_v1"):
-            readout_bundle = state
-            state = state["backbone"]
+            raise ValueError(f"Retired A1 checkpoint; use its original revision: {checkpoint}")
         relations, bases = state["conv1.comp"].shape
         graph = RGCN2(input_dim=state["conv1.root"].shape[0], hidden_dim=state["conv1.root"].shape[1],
                            output_dim=state["fc.weight"].shape[1], num_relations=relations, num_bases=bases)
         graph.load_state_dict(state, strict=True)
         graph.to(device).eval()
-        if readout_bundle is not None:
-            from model.A1Background import BackgroundReadout
-            if readout_bundle["format"] == "a1_fusion_v1":
-                from model.A1Fusion import FusionReadout
-                graph.background_readout = FusionReadout(**readout_bundle["config"])
-            else:
-                graph.background_readout = BackgroundReadout(**readout_bundle["config"])
-            graph.background_readout.load_state_dict(readout_bundle["readout"], strict=True)
-            graph.background_readout.to(device).eval()
         # At inference the same basis weights are expanded for every document.
         # Materialize them once with the identical PyG basis product.
         with torch.no_grad():
@@ -148,8 +137,6 @@ class AlignedScorer:
             h = graph.conv1(x, edges, rel).relu()
             h = graph.conv2(h, edges, rel).relu()
             original = graph.fc(h).mean()
-            if hasattr(graph, "background_readout"):
-                return graph.background_readout(h, original).item()
             return original.item()
 
     def score_doc(self, doc):
@@ -158,7 +145,7 @@ class AlignedScorer:
     def v3_probability(self, doc, model, amp=False):
         """Use the V3 checkpoint's original word IDs, edge schema and FP16 cache rounding."""
         import torch
-        from model.QuangV3 import struct_features
+        from model.RGCNBackbone import struct_features
         words = [w.text for w in doc]
         if not words:
             raise ValueError("Cannot classify an empty document")
@@ -191,8 +178,7 @@ def main():
     predict = commands.add_parser("predict", help="Classify a new English document with a single V3 seed and A1")
     predict.add_argument("--text", required=True)
     predict.add_argument("--v3-checkpoint", required=True, type=Path)
-    predict.add_argument("--rule", choices=("fusion", "human95", "routed"), default="fusion")
-    predict.add_argument("--router", type=Path, help="Fitted hc3_router.joblib for the routed rule")
+    predict.add_argument("--rule", choices=("fusion", "human95"), default="fusion")
     predict.add_argument("--human95-dir", type=Path, help="Source thresholds for checkpoints created before human95")
     predict.add_argument("--checkpoint", type=Path, default=REPO / "model/hc3_a1_only_rgcn_model_2026.pth")
     predict.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
@@ -209,26 +195,12 @@ def main():
                                  **score_probabilities(labels, p, 0.5), "human_score": p.tolist()})
         return
     if args.command == "predict":
-        if args.rule == "routed":
-            import joblib
-            from v3_a1_routing import use_v3
-            if args.router is None:
-                parser.error("--rule routed requires --router")
-            if not use_v3(joblib.load(args.router), [args.text])[0]:
-                scorer = AlignedScorer(args.checkpoint, args.device)
-                logit = scorer.score_doc(scorer.nlp(args.text))
-                print(json.dumps({"rule": "routed", "branch": "a1", "human_score": float(expit(logit)),
-                                  "threshold": 0.5, "a1_checkpoint_sha256": sha256(args.checkpoint),
-                                  "label": "human" if logit >= 0 else "ai"}))
-                return
         from calibrate_v3 import load_v3_checkpoint
         model, ckpt, key = load_v3_checkpoint(args.v3_checkpoint)
-        if args.rule == "routed" and ckpt.get("weight_source") == "ema":
-            raise ValueError("The routed method uses the V3 RAW checkpoint")
         scorer = AlignedScorer(args.checkpoint if args.rule == "fusion" else None, args.device)
         doc = scorer.nlp(args.text)
         v3 = scorer.v3_probability(doc, model.to(scorer.device))
-        if args.rule in ("human95", "routed"):
+        if args.rule == "human95":
             threshold = ckpt.get("human95_threshold")
             if args.human95_dir:
                 fitted = json.loads((args.human95_dir / f"{key}.json").read_bytes())
@@ -238,8 +210,6 @@ def main():
             if threshold is None or not 0 <= threshold <= 1:
                 raise ValueError("Fit and supply --human95-dir for this checkpoint")
             result = {"human_score": v3, "threshold": threshold}
-            if args.rule == "routed":
-                result["branch"] = "v3_raw"
         else:
             a1 = scorer.score_doc(doc)
             result = {"human_score": float(human_score(v3, a1)), "threshold": 0.5, "a1_p_human": float(expit(a1))}

@@ -20,7 +20,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 
 REPO = Path(__file__).resolve().parent
-MODEL_SOURCE = REPO / "model/QuangV3.py"
+MODEL_SOURCE = REPO / "model/RGCNBackbone.py"
 DEFAULT_SEEDS = [2021, 2022, 2023, 2024, 2025]
 METRICS = ("accuracy", "auc", "f1", "recall_ai", "recall_human")
 
@@ -151,9 +151,6 @@ def find_checkpoints(root, seeds, variant="quang", weights="selected"):
         stems = [stem]
         if variant == "baseline" and weights == "ema":
             stems.insert(0, f"v4_ema_seed{seed}")
-            stems.extend(f"v4_{mode}_ema_seed{seed}" for mode in ("edgecov", "uncentered"))
-            stems.extend(f"v4_contrast_{mode}_ema_seed{seed}" for mode in
-                         ("global_plain", "global_matched", "relation_plain", "relation_matched"))
         paths = sorted({p for candidate in stems for p in root.rglob(candidate + "*")
                         if p.is_file() and p.name in
                         (candidate, candidate + ".pt", candidate + ".pth", candidate + ".zip")})
@@ -171,7 +168,7 @@ def make_config(args):
         raise ValueError("Legacy Quang checkpoints only support --train-domain hc3")
     weights = getattr(args, "weights", "selected")
     paths = find_checkpoints(args.checkpoint_dir, args.seeds, variant, weights)
-    files = [MODEL_SOURCE, REPO / "model/EvidenceErasure.py", REPO / "model/EdgeCovariance.py",
+    files = [MODEL_SOURCE,
              REPO / "building_graph.py", REPO / "dep_vocab.py",
              REPO / "dep_vocab.json"]
     config = {
@@ -204,7 +201,7 @@ def make_config(args):
 
 def _load_model(config, seed, device):
     import torch
-    from model.QuangV3 import Net
+    from model.RGCNBackbone import Net
 
     path = Path(config["checkpoint_paths"][str(seed)])
     if sha256(path) != config["checkpoint_sha256"][str(seed)]:
@@ -219,16 +216,11 @@ def _load_model(config, seed, device):
     if not {"state", "args", "R", "gm", "gs", "thr"} <= checkpoint.keys():
         raise ValueError(f"Not a Quang V3 checkpoint: {path}")
     a = checkpoint["args"]
-    if a["readout"] == "evidence":
-        from model.EvidenceErasure import EvidenceNet as Net
-    extra = {}
-    message_mode = a.get("message_mode", "standard")
-    if message_mode != "standard":
-        if message_mode not in ("edgecov", "uncentered") or a["readout"] != "pool3":
-            raise ValueError("Unsupported message mode/readout in checkpoint")
-        from model.EdgeCovariance import EdgeCovarianceNet as Net
-        extra = dict(message_mode=message_mode, edgecov_rank=a["edgecov_rank"],
-                     edgecov_shrinkage=a["edgecov_shrinkage"], edgecov_max_gain=a["edgecov_max_gain"])
+    if (a.get("message_mode", "standard") != "standard"
+            or a.get("contrast_mode", "none") != "none"
+            or a.get("erasure_mode", "none") != "none"
+            or a["readout"] == "evidence"):
+        raise ValueError(f"Retired experimental checkpoint; use its original revision: {path}")
     expected_train = TRAINING_DOMAINS[config["train_domain"]]["train_file"]
     if a["train_file"] != expected_train or a["seeds"] != [seed]:
         raise ValueError(f"Checkpoint training dataset/seed mismatch: {path}")
@@ -250,7 +242,7 @@ def _load_model(config, seed, device):
         p=a["dropout"], p_in=a["in_dropout"], edge_drop=a["edge_drop"],
         use_struct=bool(a["struct"]), use_gfeat=bool(a["gfeat"]),
         readout=a["readout"], aug=a.get("aug", "none"),
-        aug_max=a.get("aug_max", 0.35), mode=config["struct_mode"], **extra,
+        aug_max=a.get("aug_max", 0.35), mode=config["struct_mode"],
     )
     model.load_state_dict(checkpoint["state"], strict=True)
     return path, checkpoint, model.to(device).eval()
@@ -315,7 +307,7 @@ def score_probabilities(truth, probabilities, threshold):
 def infer_checkpoint(config, seed, graph_path, expected_samples, signature):
     import numpy as np
     import torch
-    from model import QuangV3 as v3
+    from model import RGCNBackbone as v3
 
     device = torch.device(config["device"])
     if device.type == "cuda" and not torch.cuda.is_available():
@@ -370,10 +362,7 @@ def infer_checkpoint(config, seed, graph_path, expected_samples, signature):
         "at_source_human95": score_probabilities(truth, probabilities, coverage_threshold),
     }
     return {
-        "model": (f"v4_contrast_{checkpoint['args']['contrast_mode']}_ema"
-                  if checkpoint["args"].get("contrast_mode", "none") != "none" else
-                  config["model"] if checkpoint["args"].get("message_mode", "standard") == "standard"
-                  else f"v4_{checkpoint['args']['message_mode']}_ema"),
+        "model": config["model"],
         "train": config["train_domain"], "seed": seed,
         "split": Path(graph_path).stem, "checkpoint": str(path),
         "checkpoint_sha256": config["checkpoint_sha256"][str(seed)],
@@ -554,8 +543,8 @@ def export_archive(results, archive, cases, seeds, extra_cases=(), summary_files
         for path in sorted(paths):
             output.write(path, str(Path("result") / path.relative_to(results)))
         output.write(Path(__file__), "evaluate_v3_quang.py")
-        output.write(MODEL_SOURCE, "model/QuangV3.py")
-        for relative in ("train_v3.py", "model/EvidenceErasure.py", "model/EdgeCovariance.py"):
+        output.write(MODEL_SOURCE, "model/RGCNBackbone.py")
+        for relative in ("train_v3.py",):
             source = REPO / relative
             if source.is_file():
                 output.write(source, relative)
@@ -640,7 +629,7 @@ def build_parser():
         else:
             p.add_argument("--suite", choices=("all", "table2", "table3", "table4", "table2_table3", "full"), default="all",
                            help="table2_table3: in-domain Table 2 plus cross-domain Table 3; full also adds Table 4")
-            p.add_argument("--work-dir", default=str(REPO / "result/v3_quang_eval"))
+            p.add_argument("--work-dir", default=str(REPO / "result/v3/v1_swap/runs"))
             p.add_argument("--max-graphs", type=positive_int, default=4)
             p.add_argument("--force", action="store_true", help="Rerun reports; do not reuse old predictions")
             p.add_argument("--skip-clean-check", action="store_true")

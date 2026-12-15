@@ -13,7 +13,7 @@ def export_bundle(run_dir, results_dir, archive, seed, commit):
     args = training['args']
     if (training['model'] != 'v4_abla1' or args['seed'] != seed or
             args['v3_struct'] != 0 or args['v3_aug'] != 'none' or
-            args['v3_readout'] != 'pool3' or args['erasure_mode'] != 'none' or
+            args['v3_readout'] != 'pool3' or args.get('erasure_mode', 'none') != 'none' or
             args.get('message_mode', 'standard') != 'standard' or
             args.get('v3_select', 'lossaug') != 'lossaug' or args.get('v3_val_aug', 'swap') != 'swap' or
             args.get('a1_checkpoint') is not None):
@@ -49,8 +49,7 @@ def export_bundle(run_dir, results_dir, archive, seed, commit):
                 'Fusion: product of human probabilities, threshold 0.5.\n'
                 f'V4 EMA: checkpoints/seed{seed}/{names[0]}\n'
                 f'A1: checkpoints/seed{seed}/{names[1]}\n'
-                'Reuse this entire ZIP as input to the decision transport notebook,\n'
-                'or extract checkpoints/ and evaluate with v4.py.\n')
+                'Extract checkpoints/ and evaluate with v4.py.\n')
         with ZipFile(staged) as z:
             if z.testzip() is not None:
                 raise ValueError('Exported ZIP failed CRC validation')

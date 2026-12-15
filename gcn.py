@@ -311,9 +311,10 @@ def evaluate_gcn(model, model_path, test_file_path, device, args):
     print(f"  * ROC-AUC:  {auc:.4f}")
     print(f"  * F1-score: {test_f1:.4f}")
 
-    os.makedirs("./result", exist_ok=True)
+    log_dir = "./result/baselines/legacy_logs"
+    os.makedirs(log_dir, exist_ok=True)
     log_line = f"{args.test_file}\tacc: {test_acc:.4f}\tauc: {auc:.4f}\tf1: {test_f1:.4f}\tseed: {args.seed}\tmodel: {args.dataset}_gcn\t{datetime.now()}\n"
-    with open("./result/test_result.txt", "a", encoding="utf-8") as f:
+    with open(os.path.join(log_dir, "test_result.txt"), "a", encoding="utf-8") as f:
         f.write(log_line)
 
 

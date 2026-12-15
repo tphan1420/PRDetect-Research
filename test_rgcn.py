@@ -150,7 +150,7 @@ def create_pyg_data_list(graph_dict):
 
 def test_rgcn(test_file, dataset_name, seed, num_layers=2, num_bases=30,
               input_dim=768, hidden_dim=256, output_dim=64, batch_size=32, do_save=False, cpu=False,
-              checkpoint=None, graph_dir='./graph_data', result_dir='./result', report_json=None):
+              checkpoint=None, graph_dir='./graph_data', result_dir='./result/baselines/legacy_logs', report_json=None):
     if report_json:
         # Legacy code had zero-valued metric fallbacks. A new experiment report
         # must not silently contain fabricated AUC/F1 if sklearn is missing.
@@ -313,7 +313,7 @@ if __name__ == '__main__':
 
     parser.add_argument('--checkpoint', default=None, help='Explicit RGCN checkpoint')
     parser.add_argument('--graph_dir', default='./graph_data', help='V1 graph cache directory')
-    parser.add_argument('--result_dir', default='./result', help='Test log directory')
+    parser.add_argument('--result_dir', default='./result/baselines/legacy_logs', help='Test log directory')
     parser.add_argument('--report_json', default=None, help='Save metrics, confusion matrix and per-sample scores')
 
     args = parser.parse_args()

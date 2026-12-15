@@ -15,7 +15,7 @@ from v3_a1_fusion import human_score, paired_scores, source_digest
 class StabilityTests(unittest.TestCase):
     def test_training_saves_threshold_for_the_actual_selected_weights(self):
         from calibrate_v3 import load_v3_checkpoint
-        from model.QuangV3 import GraphSet, predict
+        from model.RGCNBackbone import GraphSet, predict
         from train_v3 import build_parser, train_one
 
         with TemporaryDirectory() as temp:

@@ -166,10 +166,10 @@ def main():
                               for tag, r in (("old", before), ("new", after))} for cls in (0, 1)}
         shifts.append(dict(split=before["split"], medians_p_human=medians, **changes))
     # Execute the actual scalar-compatible function without importing torch/numpy.
-    tree = ast.parse((ROOT / "model/QuangV3.py").read_text(encoding="utf-8"))
+    tree = ast.parse((ROOT / "model/RGCNBackbone.py").read_text(encoding="utf-8"))
     node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "fwd_mask")
     namespace = {}
-    exec(compile(ast.Module(body=[node], type_ignores=[]), "QuangV3.fwd_mask", "exec"), namespace)
+    exec(compile(ast.Module(body=[node], type_ignores=[]), "RGCNBackbone.fwd_mask", "exec"), namespace)
     vocab = json.loads((ROOT / "dep_vocab.json").read_text())["dep2id"]
     relation_audit = []
     for ckpt in metadata["checkpoints"]:
@@ -187,7 +187,7 @@ def main():
         source_sha256={k: sha256(v) for k, v in sources.items()},
         v3_provenance_matches_after_CRLF_to_LF=provenance_matches,
         audited_code_sha256={k: sha256(ROOT / k) for k in
-                            ("audit_table3.py", "model/QuangV3.py", "dep_vocab.json")},
+                            ("audit_table3.py", "model/RGCNBackbone.py", "dep_vocab.json")},
         old_checkpoint_sha256=local_hash,
         per_seed={k: {str(seed): summary([r for r in items if r["seed"] == seed])
                       for seed in sorted({r["seed"] for r in items})} for k, items in groups.items()},

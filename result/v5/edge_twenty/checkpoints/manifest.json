@@ -1,0 +1,91 @@
+{
+  "config_id": "edge_twenty",
+  "train_domain": "hc3",
+  "seeds": [
+    2020,
+    2022,
+    2024,
+    2025,
+    2026
+  ],
+  "official_models": [
+    "prdetect_retrained",
+    "legacy",
+    "full"
+  ],
+  "formal_ablation": "legacy",
+  "checkpoints": {
+    "2020": {
+      "rgm": {
+        "member": "edge_twenty/seed2020/raw_robust.pt",
+        "sha256": "6d517d7c827c755cc85635b854d9c6890c373ce9436e070d262c25d95bb5aa66",
+        "source_archive": "result/v5/experiments/legacy_selection/v5_legacy_ablation13_checkpoints_resume.zip",
+        "source_member": "edge_twenty/seed2020/raw_robust.pt"
+      },
+      "afh": {
+        "member": "edge_twenty/seed2020/aligned_head.pt",
+        "sha256": "4cf7abf46d85b461e3b91e0423abd4c1fd4a339b3b6833ca84ece075ac516b6e",
+        "source_archive": "result/v5/experiments/full_selected6/v5_full_selected6_mb0plwnj.zip",
+        "source_member": "edge_twenty/seed2020/aligned_head.pt"
+      }
+    },
+    "2022": {
+      "rgm": {
+        "member": "edge_twenty/seed2022/raw_robust.pt",
+        "sha256": "6186c79ea8192e0fc6e7737045fb5f33b4dddda80f9ebf480e6010c87a12e09f",
+        "source_archive": "result/v5/experiments/legacy_selection/v5_legacy_ablation13_checkpoints_resume.zip",
+        "source_member": "edge_twenty/seed2022/raw_robust.pt"
+      },
+      "afh": {
+        "member": "edge_twenty/seed2022/aligned_head.pt",
+        "sha256": "da30bb98b79b547c6c655fa1d8957ede489ddb90ceb8930015eff8b4dcc3c54a",
+        "source_archive": "result/v5/experiments/full_selected6/v5_full_selected6_mb0plwnj.zip",
+        "source_member": "edge_twenty/seed2022/aligned_head.pt"
+      }
+    },
+    "2024": {
+      "rgm": {
+        "member": "edge_twenty/seed2024/raw_robust.pt",
+        "sha256": "75a5bd5e2d3cf4f17b9e8e363158ba54c1d442d2edcf7da0cab5e567084f092d",
+        "source_archive": "result/v5/experiments/legacy_selection/v5_legacy_ablation13_checkpoints_resume.zip",
+        "source_member": "edge_twenty/seed2024/raw_robust.pt"
+      },
+      "afh": {
+        "member": "edge_twenty/seed2024/aligned_head.pt",
+        "sha256": "5f0bf16c19fdcb3328d2d72b30becef051398215b62b72fd9fce30c79a47532b",
+        "source_archive": "result/v5/experiments/full_selected6/v5_full_selected6_mb0plwnj.zip",
+        "source_member": "edge_twenty/seed2024/aligned_head.pt"
+      }
+    },
+    "2025": {
+      "rgm": {
+        "member": "edge_twenty/seed2025/raw_robust.pt",
+        "sha256": "456b94d4fab2907252369c92303d61f1fe3a29cfc93288288b2b4efcc8ac898d",
+        "source_archive": "result/v5/experiments/legacy_selection/v5_legacy_ablation13_checkpoints_resume.zip",
+        "source_member": "edge_twenty/seed2025/raw_robust.pt"
+      },
+      "afh": {
+        "member": "edge_twenty/seed2025/aligned_head.pt",
+        "sha256": "854bc01194ceac4eb7034f0bd14c48ff8fd8ac9260faeab89349611ee78cc29e",
+        "source_archive": "result/v5/experiments/full_selected6/v5_full_selected6_mb0plwnj.zip",
+        "source_member": "edge_twenty/seed2025/aligned_head.pt"
+      }
+    },
+    "2026": {
+      "rgm": {
+        "member": "edge_twenty/seed2026/raw_robust.pt",
+        "sha256": "9ee40c3e94ab6996000b8f72a19d43f35d2fa9205b9ac653e96b0f7c718287dd",
+        "source_archive": "result/v5/experiments/legacy_selection/v5_legacy_ablation13_checkpoints_resume.zip",
+        "source_member": "edge_twenty/seed2026/raw_robust.pt"
+      },
+      "afh": {
+        "member": "edge_twenty/seed2026/aligned_head.pt",
+        "sha256": "a6e690112f8cbe8f6afdbd863e63dbd965b7c2837d6d6be4a41e92c00d184274",
+        "source_archive": "result/v5/experiments/full_selected6/v5_full_selected6_mb0plwnj.zip",
+        "source_member": "edge_twenty/seed2026/aligned_head.pt"
+      }
+    }
+  },
+  "bundle": "edge_twenty_hc3_5seeds.zip",
+  "bundle_sha256": "1f31f48cf08e8f3584d717ec34cbb81d5ad3dbea5f879d43f9dea1dd1b223761"
+}

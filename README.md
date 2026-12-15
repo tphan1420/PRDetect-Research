@@ -1,308 +1,93 @@
-# PRDetect: Perturbation-Robust LLM-generated Text Detection Based on Syntax Tree
+# PRDetect Research
 
-<p align="center">
-  <a href="https://aclanthology.org/2025.findings-naacl.464/"><img src="https://img.shields.io/badge/NAACL_Findings-2025-blue.svg" alt="NAACL 2025"></a>
-  <img src="https://img.shields.io/badge/PyTorch-1.11-ee4c2c.svg?logo=pytorch" alt="PyTorch">
-  <img src="https://img.shields.io/badge/PyG-torch__geometric-3C2179.svg" alt="PyG">
-  <img src="https://img.shields.io/badge/SpaCy-en__core__web__sm-09A3D5.svg?logo=spacy" alt="SpaCy">
-  <img src="https://img.shields.io/badge/License-Apache_2.0-green.svg" alt="License">
-</p>
+A research extension of [PRDetect](https://aclanthology.org/2025.findings-naacl.464/) for detecting AI-generated text under domain shift and text perturbations. The main model in this repository is **V5 Full (`edge_twenty`)**. This is a follow-up research repository; the [original PRDetect implementation](https://github.com/thulx18/PRDetect) is maintained separately.
 
-This repository contains the official implementation of the research paper:  
-**"PRDetect: Perturbation-Robust LLM-generated Text Detection Based on Syntax Tree"**, accepted to **Findings of the Association for Computational Linguistics: NAACL 2025** (pages 8305–8316).
+## Model
 
----
+V5 uses frozen RoBERTa features and a spaCy dependency graph. Its two components share one graph backbone:
 
-## 📌 1. Overview & Motivation
+- **RGM (Robust Graph Modeling):** A two-layer relational GCN over directed token-to-head dependency edges. The `edge_twenty` recipe uses 0.20 edge dropout during training. RGM produces node states `hL` and a document logit `zL`.
+- **AFH (Aligned Feature Head):** Uses word-aligned RoBERTa features together with the frozen RGM node states `hL` to produce a second document logit `zA`. AFH is not an independent backbone.
 
-With the rapid emergence of Large Language Models (LLMs) such as ChatGPT, GPT-4, LLaMA, and Mistral, detecting machine-generated text has become vital for academic integrity, cybersecurity, and information trustworthiness.
+V5 Full predicts *Human* if `min(zL, zA) >= 0` and *AI-generated* otherwise. It uses neither text repair nor an ensemble across seeds.
 
-### The Critical Bottleneck: Fragility to Perturbations
-Existing detectors (feature-based, zero-shot perplexity curvature like DetectGPT, and fine-tuned transformers like RoBERTa) fail severely when human editing or subtle word-level perturbations are applied. When merely **5%–10%** of words are replaced with synonyms, the accuracy of leading detectors drops precipitously from ~100% to near random guess (~50%).
+Training has two stages on clean HC3: train RGM and select its **Raw + robust** checkpoint, then freeze RGM and train AFH. Checkpoint selection uses clean validation and two synthetic Repeat-25% validation sets, not the test sets.
 
-### Core Scientific Insight of PRDetect
-While surface statistics and n-gram perplexity fluctuate drastically under minor edits, **Dependency Syntax Trees remain remarkably invariant to word-level perturbations**, while exhibiting clear structural differences between human and AI writing:
-- **LLM-generated sentences** tend to follow strict grammatical conventions with significantly deeper syntax trees (higher average node depth and taller root height).
-- **Human-written text** demonstrates greater syntactic flexibility, concise clauses, and distinct dependency distributions.
+| Reported model | Definition |
+| --- | --- |
+| **PRDetect (retrained)** | The original GCN baseline retrained by this project. |
+| **+ RGM** | The only model ablation. It uses the same RGM checkpoint as V5 Full but predicts from `zL` alone, without AFH or fusion. |
+| **V5 Full** | RGM + AFH with minimum-logit fusion. |
 
----
+The difference between **+ RGM** and **V5 Full** measures the effect of adding AFH **and** the fusion rule together. It does not isolate the effect of edge dropout. See the [architecture notes](docs/V5_Full_KienTruc.md) and [model implementation](prdetect_v5/models.py).
 
-## 🚀 2. Major Architecture Upgrade: Multi-Relational RGCN
+## Main results
 
-To overcome the limitations of homogeneous binary adjacency matrices on complex, diverse benchmarks like **RAID (Robust AI Detection)**, PRDetect has been upgraded with **Relational Graph Convolutional Networks (RGCN)**:
+Accuracy in percent, reported as mean ± sample standard deviation over seeds **2020, 2022, 2024, 2025, and 2026**. All three models are trained on HC3. Conditions are averaged within each seed before aggregating across seeds.
 
-```
-[Input Text] ──► [SpaCy Dependency Parser] ──► [Multi-Relational Graph (edge_index + edge_type)]
-      │                                                               │
-      └────────► [RoBERTa Token Embedding] ──► [Node Features X]      │
-                                                      │               │
-                                                      ▼               ▼
-                                           [RGCN Layers: W_r per relation]
-                                                      │
-                                                      ▼
-                                           [Global Mean Pooling] ──► [Sigmoid: P(Human)]
-```
+| Benchmark | PRDetect (retrained) | + RGM | V5 Full |
+| --- | ---: | ---: | ---: |
+| Table 2 — HC3, clean and synonym replacement | 98.44 ± 0.48 | 98.59 ± 0.24 | **98.67 ± 0.26** |
+| Table 3 — HC3 → GPT-3.5-Mixed, clean and synonym replacement | 68.58 ± 1.03 | 71.99 ± 3.49 | **80.93 ± 3.21** |
+| Table 4 — HC3, four structural perturbations | 82.42 ± 1.48 | 90.96 ± 1.51 | **91.02 ± 1.46** |
 
-### Mathematical Formulation
-The hidden state of node $i$ at layer $l+1$ is updated via relation-specific transformations:
+Tables 2 and 3 average the clean condition and synonym replacement at 5%, 10%, 20%, and 30%. The Table 4 mean covers Insert, Repeat, Replace, and Delete at 25%; it excludes clean HC3.
 
-$$
-h_i^{(l+1)} = \sigma\left(
-    \sum\limits_{r \in \mathcal{R}}
-    \sum\limits_{j \in \mathcal{N}_i^r}
-    \frac{1}{c_{i,r}}\, W_r^{(l)}\, h_j^{(l)}
-    + W_0^{(l)}\, h_i^{(l)}
-\right)
-$$
+V5 Full shows its largest gain over **+ RGM** on the cross-domain benchmark. On structural perturbations, **+ RGM** already accounts for most of the gain over the retrained baseline. These are descriptive results on the evaluated splits, not a significance test or a comparison against the paper's published scores. The configuration was chosen after reviewing benchmark results, so an independent holdout is needed to confirm generalization.
 
-- **$\mathcal{R}$**: Set of **60+ syntactic dependency relations** (`nsubj`, `dobj`, `amod`, `prep`, `compound`, `punct`, `ROOT`, etc.).
-- **$W_{r}^{(l)}$**: Distinct trainable weight matrix dedicated to relation type $r$.
-- **$W_{0}^{(l)}$**: Self-loop root weight preserving node identity.
-- **$c_{i,r}$**: In-degree structural normalization factor.
-- **Basis Decomposition ($B = 30$)**: $W_r = \sum_{b=1}^{B} a_{rb} V_b$ to prevent parameter explosion and regularize against overfitting across diverse domains and generators.
+See the [full report](result/v5/edge_twenty/reports/TongHop_KetQua_V5_HienTai.md), [per-condition scores](result/v5/edge_twenty/reports/results_by_seed.csv), and [per-seed table averages](result/v5/edge_twenty/reports/table_average_by_seed.csv).
 
----
+## Run V5
 
-## 📂 3. Repository Structure
-
-```plaintext
-PRDetect-Research/
-├── README.md                     # Quickstart and project overview
-├── requirements.txt             # Python dependencies
-├── dep_vocab.json               # Dependency relation mappings
-│
-├── building_graph.py            # Dependency graph builder
-├── convert_datasets.py          # RAID/DetectRL dataset converter
-├── prepare_raid_data.py         # RAID preparation utility
-├── dep_vocab.py                 # Dependency relation vocabulary
-├── gcn.py                       # GCN training pipeline
-├── rgcn.py                      # RGCN training pipeline
-├── test.py                      # Unified GCN/RGCN evaluation
-├── test_rgcn.py                 # Dedicated RGCN evaluation
-├── detect.py                    # Text inference CLI
-├── drawtree.py                  # Syntax-tree visualization
-│
-├── model/
-│   ├── GCN2.py                  # Baseline GCN architecture
-│   ├── RGCN.py                  # Relational GCN architectures
-│   └── *.pth                    # Model checkpoints
-│
-├── datasets/                    # Raw downloaded datasets
-├── data/
-│   ├── original_text/           # Benchmarks, generated and derived source datasets
-│   ├── perturbed_text/          # Source dataset → perturbation type
-│   └── README.md                # Data layout and placement rules
-├── graph_data/                  # Preprocessed graph tensors
-├── result/                      # Evaluation result files
-├── logs/                        # Training and TensorBoard logs
-├── output/                      # Generated analysis outputs
-├── notebooks/                   # Kaggle, analysis, preprocessing and experiment notebooks
-├── docs/                        # Research reports and technical documentation
-└── papers/                      # Referenced research papers
-```
-
----
-
-## 🛠️ 4. Installation & Environment Setup
-
-### Prerequisites
-- Python 3.8 (the pinned PyTorch wheel in `requirements.txt` targets CPython 3.8 and CUDA 11.3)
-- CUDA-enabled GPU (optional, CPU supported with fallback)
+From the repository root, use an environment with PyTorch installed for your hardware. A CUDA GPU is recommended for training and full evaluation.
 
 ```bash
-# 1. Clone repository
-git clone https://github.com/tphan1420/PRDetect-Research.git
-cd PRDetect-Research
-
-# 2. Install dependencies
-pip install -r requirements.txt
-
-# 3. Install PyTorch Geometric & SpaCy language model
-pip install torch_geometric
+python -m pip install -r requirements-v3-eval.txt torch-geometric pandas
 python -m spacy download en_core_web_sm
-python -c "import nltk; nltk.download('wordnet'); nltk.download('omw-1.4')"
+python -m prdetect_v5 --help
 ```
 
----
+The pipeline uses the [benchmark splits](data/README.md) in the repository and the RoBERTa revision pinned in [config.py](prdetect_v5/config.py). The encoder is downloaded on first use unless it is already cached.
 
-## ⚡ 5. Quickstart & Workflow
-
-### Step 1: Prepare Datasets (Optional - RAID / DetectRL)
-If you are evaluating on the RAID or DetectRL benchmark, convert raw samples into PRDetect's standard JSON format:
-```bash
-# List available datasets in datasets/
-python convert_datasets.py --list
-
-# Convert a RAID test set (e.g., 200 pairs = 400 samples)
-python convert_datasets.py -i datasets/raid_dataset/raid_test_dataset_llm_type_gpt2_decoding_type_greedy_repetition_penalty_no.json -o raid_gpt2_test -n 200
-```
-
-### Step 2: Build Syntax Graphs
-Extract dependency syntax trees and word embeddings with relation tags:
-```bash
-# Build multi-relational graphs for a specific dataset
-python building_graph.py --file raid_gpt2_test
-
-# Or build default training/validation/test sets (hc3_train, hc3_val, hc3_test)
-python building_graph.py
-
-# Optional: Add bidirectional edges with inverse relation labels
-python building_graph.py --file raid_gpt2_test --bidirectional
-```
-*Generated graph files are stored in `graph_data/<dataset_name>.pkl`.*
-
-### Step 3: Train Model
-Train either the upgraded multi-relational RGCN or the baseline GCN:
+### Train on HC3
 
 ```bash
-# 1. Train Relational GCN (RGCN - Recommended)
-python rgcn.py --dataset hc3 --seed 2026 --epochs 40 --lr 0.0001 --num_layers 2 --num_bases 30
-
-# 2. Train 4-layer RGCN for longer or complex sentences
-python rgcn.py --dataset hc3 --seed 2026 --epochs 40 --num_layers 4
-
-# 3. Train Baseline GCN (Homogeneous)
-python gcn.py
+python -m prdetect_v5 train --train-domain hc3 --output output/v5/train --cache output/v5/train_cache
 ```
-*Best checkpoints are automatically saved to `model/<dataset>_rgcn_model_<seed>.pth`.*
 
-### Step 4: Evaluate & Test
-Evaluate on test datasets to calculate Accuracy, ROC-AUC, and F1-score:
+Use an empty or new output directory. Training saves both the RGM and AFH checkpoints there.
+
+### Evaluate the trained model
+
+Pass the training output directory to both checkpoint arguments. The evaluator loads the matching RGM and AFH for each seed.
 
 ```bash
-# Dedicated evaluation for RGCN:
-python test_rgcn.py --file raid_gpt2_test --dataset hc3 --seed 2026 -s
-
-# Unified evaluation using test.py:
-python test.py --file raid_gpt2_test --dataset hc3 --seed 2026 --model_type rgcn -s
-python test.py --file raid_gpt2_test --dataset hc3 --seed 2026 --model_type gcn -s
+python -m prdetect_v5 evaluate --legacy-input output/v5/train --head-input output/v5/train --output output/v5/eval --cache output/v5/eval_cache --reference prdetect_v5/prdetect_reference.json
 ```
 
-### Step 5: Direct Text Inference (CLI)
-Classify any text as human-written or machine-generated:
+The optional `--reference` adds saved per-seed accuracy for PRDetect (retrained) after checking the dataset hashes. The evaluator reports predictions, accuracy, AUROC, F1 for the Human class, and recall for both classes. It processes one test source at a time and removes temporary graphs between sources. If you already have local checkpoints, see the [V5 guide](prdetect_v5/README.md) for loading them.
 
-```bash
-python detect.py --text "There are many factors that contribute to the intelligence gap between humans and other organisms." --dataset hc3 --seed 2026 --model_type rgcn
-```
-**Output:**
-```plaintext
-[KẾT QUẢ DỰ ĐOÁN]
-  * Mô hình: RGCN
-  * Xác suất Human: 0.9842 (98.42%)
-  * Nhãn dự đoán: 1 -> Human-written (Người viết)
-```
+### Kaggle notebooks
 
----
+| Notebook | Purpose |
+| --- | --- |
+| [14 — V5 edge_twenty](notebooks/kaggle/v5/14_v5_edge_twenty_main.ipynb) | Train or evaluate the main configuration. |
+| [16A — cross-domain and length-matched](notebooks/kaggle/v5/16a_v5_gpt35_transfer_length_matched.ipynb) | Evaluate HC3-trained checkpoints on GPT-3.5-Mixed and length-matched subsets. |
+| [16B — RAID subsets and short text](notebooks/kaggle/v5/16b_v5_raid_short_text.ipynb) | Evaluate HC3-trained checkpoints on selected RAID subsets and short GPT-3.5-Mixed texts. |
 
-## PRDetect V4
+Notebooks 16A and 16B are evaluation-only and use the same separately supplied `v5_notebook16_input.zip`. Neither notebook requires GPT-trained V5 weights or output from the other notebook.
 
-V4 is the HC3 detector evaluated as **V3 EMA × A1**. Each seed has its own
-V3 EMA checkpoint and aligned A1 R-GCN. V4 training defaults to the Abla1 recipe
-with V3 node structural features and training-time swap disabled.
-Use `--v3-struct 1` to enable structural features and `--v3-aug swap` to enable
-training-time swap. Set both flags to reproduce the original V4 training
-configuration. All configurations keep the same checkpoint selection criterion,
-which combines clean validation loss and validation loss with swap. The human score is
-`p_human_ema * sigmoid(a1_logit_human)`. A score of 0.5 or more predicts human.
-Existing `v3_baseline_ema_seed{seed}.pt` and `a1_seed{seed}.pt` files can be
-used directly from the extracted five-seed checkpoint dataset.
+## Repository guide
 
-```bash
-python detect.py --model_type v4 --seed 2026 --v4-checkpoint-dir result/Result_v3/v3_ema_a1_checkpoints --text "This is an example."
-python v4.py evaluate --checkpoint-dir result/Result_v3/v3_ema_a1_checkpoints --suite full --device cuda --output-dir output/v4/tables
-python train_v4.py --seed 2026 --output-dir output/v4/checkpoints --feature-cache output/v4/cache --batch-size 1 --micro-batch-size 1
-```
+| Location | Contents |
+| --- | --- |
+| [`prdetect_v5/`](prdetect_v5/) | V5 training, evaluation, graph construction, and checkpoint loading. |
+| [`model/`](model/) | The shared RGCN backbone and baseline model implementations. |
+| [`notebooks/kaggle/v5/`](notebooks/kaggle/v5/) | Kaggle workflows and notes on checkpoint provenance. |
+| [`result/`](result/README.md) | Main reports, score tables, and checkpoint provenance. Large Zips and raw outputs are kept outside Git. |
+| [`docs/`](docs/) | Architecture notes and [research history](docs/PRDetect_TongHop_NenTang_Va_LichSu.md), including retired experiments. |
+| [`tests/`](tests/) | Model, checkpoint, and benchmark contract checks. |
 
-The Kaggle [05 evaluation notebook](notebooks/kaggle/v4/05_v4_hc3_tables_2_3_4.ipynb)
-scores all five seeds on one split before releasing its temporary graph. It
-stores separate EMA and A1 reports alongside the V4 report for each seed.
-The [07 training notebook](notebooks/kaggle/v4/07_train_v4_hc3.ipynb) fetches the
-`version4` branch, trains both branches, exports the EMA/A1 pair and scores the
-three reference splits. It exposes `V3_STRUCT` and `V3_AUG` in its settings cell.
-Install
-`requirements-v3-eval.txt`, `torch-geometric` and the spaCy `en_core_web_sm`
-pipeline for local runs. The 05 evaluation notebook supports attaching the V4
-source files as a Kaggle Dataset alongside the repository checkout.
+## Citation
 
-For ablations, the dual trainer also saves the RAW checkpoint. Use
-`evaluate_v3_quang.py` for V3-only runs and `v3_a1_fusion.py` for the
-historical A1, fusion, routed and human95 experiments. The previous Kaggle
-experiments remain under `notebooks/kaggle/v3_base/`.
-
-The experimental [07 evidence erasure notebook](notebooks/kaggle/v4/07_train_v4_evidence_erasure_hc3.ipynb)
-trains a signed node evidence readout with one R-GCN encoding per training view.
-It reuses a supplied same-seed A1 checkpoint and evaluates EMA and EMA × A1 on the
-three reference splits. Use `--v3-readout evidence --erasure-mode worst` with
-`train_v4.py`. Modes `none` and `random` provide head-only and random-region
-ablations. Defaults are a 0.2 node budget, 0.5 auxiliary loss weight, and 32
-candidate centers. Each region is the largest complete undirected neighborhood
-of radius at most the R-GCN depth that fits the budget. Training selects the
-highest-BCE candidate for each document and records actual erased fractions.
-Erasure operates on the readout after encoding; robustness to edited text is an
-experimental hypothesis. Choose settings on HC3 validation before test evaluation.
-
-## V3 Core baseline
-
-The standalone V3 Core is Quang's basis-decomposed RGCN baseline with the
-original structural features, `pool3` readout, EMA, `lossaug` checkpoint
-selection, and syntax-aware swap.  Build the HC3 graph caches first (the graph
-format uses the legacy RoBERTa node embeddings):
-
-```bash
-python building_graph.py --file hc3_train hc3_val
-python train_v3.py --variants baseline --train-file hc3_train --val-file hc3_val \
-  --struct-mode low --seeds 2021 2022 2023 2024 2025
-```
-
-Evaluate an existing Quang V3 checkpoint without retraining.  `table2`,
-`table3`, and `table4` may be selected individually; `full` runs all three.
-
-```bash
-python evaluate_v3_quang.py run --variant quang --checkpoint-dir model/V3_quang \
-  --train-domain hc3 --suite full --struct-mode low --seeds 2021 2022 2023 2024 2025
-```
-
-For checkpoints produced by `train_v3.py`, use `--variant baseline` and point
-`--checkpoint-dir` at that trainer's output directory.  Evaluation reports
-accuracy, AUC, F1, class recalls, confusion matrices, and per-sample
-probabilities at the fixed 0.5 protocol threshold.
-
----
-
-## 📊 6. Experimental Results (NAACL 2025 Paper)
-
-### Robustness Against Synonym Replacement Perturbations
-
-| Model | HC3 (0% Noise) | HC3 (5%) | HC3 (10%) | HC3 (30%) | GPT-3.5 (0%) | GPT-3.5 (5%) | GPT-3.5 (10%) | GPT-3.5 (30%) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **RoBERTa (Fine-tuned)** | 0.9380 | 0.5800 | 0.5570 | 0.5080 | 0.8927 | 0.5055 | 0.4995 | 0.4945 |
-| **DetectGPT (Zero-shot)** | 0.8350 | 0.8010 | 0.7720 | 0.6580 | 0.6060 | 0.5860 | 0.5820 | 0.5500 |
-| **CoCo (Entity Graph)** | **0.9981** | 0.5432 | 0.5421 | 0.5333 | **1.0000** | 0.6995 | 0.6893 | 0.6805 |
-| **PRDetect (Ours)** | 0.9878 | **0.9878** | **0.9872** | **0.9864** | 0.9656 | **0.9630** | **0.9632** | **0.9638** |
-
-> **Key Finding:** When the perturbation ratio increases from 0% to 30%, PRDetect drops by at most **0.14 percentage points on HC3** and **0.26 percentage points on GPT-3.5**, whereas the traditional detectors in this table degrade by nearly 50%.
-
-### Computational Efficiency (Tested on NVIDIA RTX 4090)
-
-| Model | Preprocessing | Training Time | Test / Inference Time |
-| :--- | :---: | :---: | :---: |
-| **RoBERTa** | — | — | 27.6s |
-| **DetectGPT** | — | — | 1298.4s |
-| **CoCo** | 2545.3s | 1655.0s | 28.3s |
-| **PRDetect** | **1754.5s** | **629.7s** | **2.5s** |
-
----
-
-## 📖 7. Citation
-
-If you use PRDetect or this codebase in your research, please cite our NAACL 2025 paper:
-
-```bibtex
-@inproceedings{li2025prdetect,
-  title={PRDetect: Perturbation-Robust LLM-generated Text Detection Based on Syntax Tree},
-  author={Li, Xiang and Yin, Zhiyi and Tan, Hexiang and Jing, Shaoling and Su, Du and Cheng, Yi and Shen, Huawei and Sun, Fei},
-  booktitle={Findings of the Association for Computational Linguistics: NAACL 2025},
-  pages={8305--8316},
-  year={2025}
-}
-```
+If you use the original PRDetect method or benchmarks, cite Xiang Li, Zhiyi Yin, Hexiang Tan, Shaoling Jing, Du Su, Yi Cheng, Huawei Shen, and Fei Sun. 2025. [*PRDetect: Perturbation-Robust LLM-generated Text Detection Based on Syntax Tree*](https://aclanthology.org/2025.findings-naacl.464/). Findings of ACL: NAACL 2025, pages 8305–8316. DOI: `10.18653/v1/2025.findings-naacl.464`.

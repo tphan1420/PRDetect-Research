@@ -134,7 +134,7 @@ def detect(text, dataset="hc3", seed="2024", model_type="rgcn", v4_checkpoint_di
         from v4 import CheckpointPair, predict
         if dataset != "hc3":
             raise ValueError("V4 dùng checkpoint train trên HC3.")
-        folder = v4_checkpoint_dir or ROOT_DIR / "result/Result_v3/v3_ema_a1_checkpoints"
+        folder = v4_checkpoint_dir or ROOT_DIR / "result/v4/checkpoints/current"
         device = "cuda" if torch.cuda.is_available() else "cpu"
         result = predict(CheckpointPair.load(folder, int(seed), device, 1), text)
         return result["p_human"], int(result["label"] == "human")

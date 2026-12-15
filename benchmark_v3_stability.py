@@ -18,18 +18,33 @@ from v3_a1_fusion import labels_from, paired_scores, read_source
 from calibrate_v3 import calibrated_probabilities
 
 
-COHORTS = {"deterministic": "Current version ( determinism )",
-           "non_deterministic": "noDesterminsm", "historical": "dual_rawema"}
+COHORTS = {"deterministic": "deterministic",
+           "non_deterministic": "non_deterministic", "historical": "dual_rawema"}
+LEGACY_COHORTS = {"deterministic": "Current version ( determinism )",
+                  "non_deterministic": "noDesterminsm"}
 SEEDS = (2020, 2022, 2024, 2025, 2026)
+
+
+def cohort_dir(root, cohort):
+    current = root / COHORTS[cohort]
+    if not current.is_dir() and cohort in LEGACY_COHORTS:
+        return root / LEGACY_COHORTS[cohort]
+    return current
+
+
+def author_run_dir(root):
+    current = root.parent.parent / "baselines/prdetect_retrained/hc3/runs"
+    return current if current.is_dir() else root.parent / "author"
 
 
 def reports(root):
     cases = benchmark_cases("full")
     clean = next(c for c in cases if c.suite == "table3" and c.noise_percent == 0)
-    for cohort, folder in COHORTS.items():
-        paths = sorted((root / folder).glob("v3_dual_ema_raw_hc3_to_gpt35_0pct_seed*_batch1.zip"))
+    for cohort in COHORTS:
+        folder = cohort_dir(root, cohort)
+        paths = sorted(folder.glob("v3_dual_ema_raw_hc3_to_gpt35_0pct_seed*_batch1.zip"))
         if cohort == "non_deterministic":
-            paths += sorted((root / folder).glob("v3_dual_ema_raw_hc3_to_gpt35_0pct_seed*_batch1 (1).zip"))
+            paths += sorted(folder.glob("v3_dual_ema_raw_hc3_to_gpt35_0pct_seed*_batch1 (1).zip"))
         seen = set()
         for path in paths:
             with ZipFile(path) as archive:
@@ -118,7 +133,7 @@ def suite_averages(records):
 def evaluate_holdout(root, graph):
     """Confirmation on the separate target validation split with frozen source thresholds."""
     import torch
-    from model.QuangV3 import predict
+    from model.RGCNBackbone import predict
     from train_v3 import load_graph
     from calibrate_v3 import load_v3_checkpoint
 
@@ -127,7 +142,7 @@ def evaluate_holdout(root, graph):
     test_texts = {" ".join(row["text"].split()) for row in read_source(test_source)}
     mask = np.array([" ".join(row["text"].split()) not in test_texts for row in read_source(source)])
     rows, dataset = [], None
-    for path in sorted((root / COHORTS["non_deterministic"]).glob("v3_dual*hc3_to_gpt35*batch1.zip")):
+    for path in sorted(cohort_dir(root, "non_deterministic").glob("v3_dual*hc3_to_gpt35*batch1.zip")):
         model, ckpt, key = load_v3_checkpoint(path)
         fitted = json.loads((root / "source_calibration/parameters" / f"{key}.json").read_bytes())
         if fitted["checkpoint_sha256"] != key:
@@ -166,7 +181,7 @@ def calibrate_author(root, graph):
         raise ValueError("Author GCN calibration cache is not aligned with HC3 validation")
     examples = [Data(x=x.float(), edge_index=edge.long()) for x, edge in zip(cache["all_token_embeddings"], cache["all_edge_index"])]
     loader = DataLoader(examples, batch_size=8, shuffle=False)
-    folder = root.parent / "author"
+    folder = author_run_dir(root)
     tests = []
     for filename in ("author_table2_results.zip", "author_table3_table4_results.zip"):
         with ZipFile(folder / filename) as archive:
@@ -202,7 +217,7 @@ def calibrate_author(root, graph):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=REPO / "result/Result_v3")
+    parser.add_argument("--root", type=Path, default=REPO / "result/v3/retrained")
     parser.add_argument("--output", type=Path, required=True)
     audit = parser.add_mutually_exclusive_group()
     audit.add_argument("--holdout-graph", type=Path, help="Evaluate frozen thresholds on separate GPT-3.5 validation")
@@ -216,7 +231,7 @@ def main():
         return
     source_cache, a1_cache, records = {}, {}, []
     clean_differences = defaultdict(list)
-    author = author_accuracy(args.root.parent / "author")
+    author = author_accuracy(author_run_dir(args.root))
     control_file = args.root / "source_calibration/author_human95_control.json"
     control = {}
     if control_file.is_file():
@@ -261,7 +276,7 @@ def main():
                           for name, (values, threshold) in variants.items()}
         if cohort == "non_deterministic" and case.suite == "table3" and case.noise_percent == 0:
             seed = report["seed"]
-            filename = args.root.parent / "author" / f"author_gcn_hc3_to_gpt35_0pct_seed{seed}.zip"
+            filename = author_run_dir(args.root) / f"author_gcn_hc3_to_gpt35_0pct_seed{seed}.zip"
             with ZipFile(filename) as archive:
                 reference = json.loads(archive.read("gpt35_0pct_report.json"))
             if reference["seed"] != seed or not np.array_equal(reference["y_true"], truth):

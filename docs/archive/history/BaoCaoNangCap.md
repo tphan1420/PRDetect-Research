@@ -12,7 +12,7 @@
 
 PRDetect phát hiện văn bản do LLM sinh bằng cách kết hợp embedding RoBERTa với cây cú pháp phụ thuộc. Mô hình cũ dùng GCN đồng nhất nên mọi cạnh cú pháp đều dùng chung một phép biến đổi; nhãn như `nsubj`, `dobj`, `amod`, `compound` hay `punct` bị san phẳng. Mô hình hiện tại thay GCN bằng RGCN, giữ hướng và hơn 60 loại quan hệ, đồng thời dùng phân rã cơ sở với $B=30$ để kiểm soát số tham số.
 
-Đối chiếu trực tiếp `result/RGCN_test_result.txt` cho thấy 242 dòng hợp lệ tạo thành **120 tập kiểm thử duy nhất**. Log ghi “121 file” do `llama2_gen` xuất hiện hai lần. Theo Accuracy, RGCN tăng trên **105/120 tập (87,5%)**, giảm trên **13/120 (10,83%)** và hòa trên **2/120 (1,67%)**. Mức tăng lớn nhất là **+12,90 điểm phần trăm** ở `hc3_test_insert_50`.
+Đối chiếu trực tiếp [log RGCN cũ](../../../result/baselines/legacy_logs/RGCN_test_result.txt) cho thấy 242 dòng hợp lệ tạo thành **120 tập kiểm thử duy nhất**. Log ghi “121 file” do `llama2_gen` xuất hiện hai lần. Theo Accuracy, RGCN tăng trên **105/120 tập (87,5%)**, giảm trên **13/120 (10,83%)** và hòa trên **2/120 (1,67%)**. Mức tăng lớn nhất là **+12,90 điểm phần trăm** ở `hc3_test_insert_50`.
 
 Các kết quả nổi bật gồm HC3 **97,40% → 98,60%**, GPT-3.5-Mixed **64,90% → 72,60%**, dịch ngược GPT-3.5-Mixed **65,00% → 77,20%**, và HC3 50–100 token **88,33% → 98,33%**. Tuy nhiên, RGCN vẫn giảm trên một số tập matched, văn bản rất ngắn, nhiễu xóa/lặp cực đoan; trên LLaMA/Mistral, Accuracy tăng nhưng AUC có thể giảm.
 
@@ -140,7 +140,7 @@ $$F_1=2\frac{\mathrm{Precision}\cdot\mathrm{Recall}}{\mathrm{Precision}+\mathrm{
 
 ROC-AUC đo năng lực xếp hạng qua mọi ngưỡng. Do đó Accuracy tăng nhưng AUC giảm nghĩa là điểm vận hành hiện tại tốt hơn, không đồng nghĩa chất lượng xếp hạng tổng thể tốt hơn.
 
-`result/test_result.txt` chứa các lần chạy lịch sử 2024–2025 với nhiều seed, checkpoint và cấu hình. Nó chỉ dùng để đối chiếu bối cảnh, không ghép vào bảng chính vì không bảo đảm cùng điều kiện.
+[Log test cũ](../../../result/baselines/legacy_logs/test_result.txt) chứa các lần chạy lịch sử 2024–2025 với nhiều seed, checkpoint và cấu hình. Nó chỉ dùng để đối chiếu bối cảnh, không ghép vào bảng chính vì không bảo đảm cùng điều kiện.
 
 ---
 
